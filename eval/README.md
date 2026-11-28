@@ -4,7 +4,7 @@
 against it. Both need the full index, which is built (not committed) with:
 
 ```bash
-python scripts/build_index.py                      # ~20 min, writes data/companies.full.json
+python scripts/build_index.py                      # ~30 min, writes data/companies.full.json
 python scripts/make_eval_set.py --index data/companies.full.json   # rewrites queries.jsonl
 python scripts/evaluate.py --index data/companies.full.json --ablate
 python scripts/evaluate.py --index data/companies.full.json --service    # the real /resolve path
