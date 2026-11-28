@@ -13,6 +13,7 @@ Wikidata latency and throttling will dominate for names outside the index.
 import argparse
 import os
 import statistics
+import sys
 import threading
 import time
 from collections import Counter
@@ -20,17 +21,25 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 
+def _out(line: str) -> None:
+    """Write one line of the report to stdout; the report is the output."""
+    sys.stdout.write(f"{line}\n")
+
+
 def percentile(values: list[float], p: float) -> float:
+    """The ``p`` quantile (0 to 1) of ``values``, nearest rank."""
     ordered = sorted(values)
     return ordered[min(len(ordered) - 1, int(len(ordered) * p))]
 
 
 def run(label: str, jobs: list[Any], workers: int, call: Any) -> None:
+    """Run ``call`` on every job with ``workers`` threads; write one result line."""
     latencies: list[float] = []
     codes: Counter[int] = Counter()
     lock = threading.Lock()
 
     def one(job: Any) -> None:
+        """Time one call and record its status code."""
         started = time.perf_counter()
         code = call(job)
         elapsed = time.perf_counter() - started
@@ -42,7 +51,7 @@ def run(label: str, jobs: list[Any], workers: int, call: Any) -> None:
     with ThreadPoolExecutor(workers) as pool:
         list(pool.map(one, jobs))
     wall = time.perf_counter() - began
-    print(
+    _out(
         f"{label:<34} n={len(jobs):<5} workers={workers:<3} "
         f"{len(jobs) / wall:7.1f} req/s  "
         f"p50={statistics.median(latencies) * 1000:7.1f} ms  "
@@ -53,6 +62,7 @@ def run(label: str, jobs: list[Any], workers: int, call: Any) -> None:
 
 
 def main() -> None:
+    """Start the app in process with a fake Wikidata and run the load scenarios."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--index", help="alias index (default: the bundled seed)")
     parser.add_argument("--requests", type=int, default=400)
@@ -77,6 +87,7 @@ def main() -> None:
     delay = args.wikidata_latency_ms / 1000
 
     def fake_fetch(params: dict[str, str]) -> dict[str, Any]:
+        """Stand in for one Wikidata API call: wait, then find nothing."""
         time.sleep(delay)  # one Wikidata API call; a miss costs exactly one
         return {"search": []}
 
@@ -93,12 +104,13 @@ def main() -> None:
     with TestClient(main.app) as client:
         while client.get("/ready").status_code != 200:
             time.sleep(0.05)
-        print(
+        _out(
             f"index={args.index or 'bundled seed'}  wikidata fake latency="
             f"{args.wikidata_latency_ms:g} ms/call  slots={args.wikidata_slots}"
         )
 
         def resolve(name: str) -> int:
+            """Send one ``POST /resolve`` and return its status code."""
             return client.post("/resolve", json={"company_name": name}).status_code
 
         run(
@@ -115,12 +127,13 @@ def main() -> None:
         )
 
         def batch(i: int) -> int:
+            """Send one ``POST /resolve/batch`` of unknown and known names."""
             names = [f"Zyxwv Quantum {i}-{j}" for j in range(20)] + known
             r = client.post("/resolve/batch", json={"company_names": names})
             return r.status_code
 
         run("batch: 24 names (20 misses)", list(range(20)), 8, batch)
-        print(
+        _out(
             "metrics: wikidata_busy_total="
             f"{main.metrics.value('wikidata_busy_total')}  "
             "wikidata_unavailable_total="

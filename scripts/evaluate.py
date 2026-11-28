@@ -30,6 +30,7 @@ import argparse
 import json
 import os
 import re
+import sys
 import time
 import unicodedata
 from collections import defaultdict
@@ -51,7 +52,13 @@ THRESHOLDS = (0.6, 0.7, 0.8, 0.85, 0.9, 0.95)
 Answer = tuple[str | None, float]  # (best company id, score 0-1); (None, 0) if none
 
 
+def _out(line: str) -> None:
+    """Write one line of the report to stdout; the report is the output."""
+    sys.stdout.write(f"{line}\n")
+
+
 def load_queries(path: Path) -> list[dict]:
+    """Read the evaluation queries, one JSON object per line."""
     return [
         json.loads(line)
         for line in path.read_text(encoding="utf-8").splitlines()
@@ -115,10 +122,12 @@ def tally(
 
 
 def pct(part: int, whole: int) -> str:
+    """``part`` as a percentage of ``whole``, or ``-`` when ``whole`` is 0."""
     return f"{100 * part / whole:.1f}%" if whole else "-"
 
 
 def rates(t: dict[str, int]) -> tuple[str, str, str, str]:
+    """Accuracy, wrong and missed rates, and the share of correct unresolved."""
     resolvable = t["correct"] + t["wrong"] + t["missed"]
     negatives = t["correct_unresolved"] + t["false_match"]
     return (
@@ -130,24 +139,27 @@ def rates(t: dict[str, int]) -> tuple[str, str, str, str]:
 
 
 def print_detail(title: str, t: dict[str, dict[str, int]]) -> None:
-    print(f"\n{title}")
-    print(
+    """Write one table of per-category results under ``title``."""
+    _out(f"\n{title}")
+    _out(
         f"  {'category':<14}{'n':>5}{'accuracy':>10}{'wrong':>8}{'missed':>8}"
         f"{'unresolved ok':>15}"
     )
     for cat in sorted(t, key=lambda c: (c == "ALL", c)):
         acc, wrong, missed, neg = rates(t[cat])
-        print(f"  {cat:<14}{t[cat]['n']:>5}{acc:>10}{wrong:>8}{missed:>8}{neg:>15}")
+        _out(f"  {cat:<14}{t[cat]['n']:>5}{acc:>10}{wrong:>8}{missed:>8}{neg:>15}")
 
 
 # --- preprocessing ablation --------------------------------------------------
 
 
 def _lower_only(name: str) -> str:
+    """Ablation: only lowercase and collapse whitespace."""
     return re.sub(r"\s+", " ", name.lower()).strip()
 
 
 def _no_suffix_strip(name: str) -> str:
+    """Ablation: normalize like the resolver but keep legal suffixes."""
     text = unicodedata.normalize("NFKC", name).lower().replace("&", " and ")
     text = re.sub(r"[^\w\s]", " ", text)
     return re.sub(r"\s+", " ", text).strip()
@@ -157,6 +169,7 @@ _full = rmod.normalize
 
 
 def _no_accent_fold(name: str) -> str:
+    """Ablation: the resolver's normalization without accent folding."""
     saved = rmod._fold_accents
     rmod._fold_accents = lambda text: text
     try:
@@ -166,14 +179,15 @@ def _no_accent_fold(name: str) -> str:
 
 
 def ablate(index: Path, queries: list[dict], scorer: str, threshold: float) -> None:
+    """Score ``queries`` with each preprocessing variant and write the table."""
     variants = {
         "full preprocessing": _full,
         "no accent folding": _no_accent_fold,
         "no suffix stripping": _no_suffix_strip,
         "lowercase only": _lower_only,
     }
-    print(f"\nPreprocessing ablation ({scorer} at {threshold})")
-    print(
+    _out(f"\nPreprocessing ablation ({scorer} at {threshold})")
+    _out(
         f"  {'variant':<22}{'accuracy':>10}{'wrong':>8}{'missed':>8}"
         f"{'unresolved ok':>15}"
     )
@@ -185,7 +199,7 @@ def ablate(index: Path, queries: list[dict], scorer: str, threshold: float) -> N
         finally:
             rmod.normalize = _full
         acc, wrong, missed, neg = rates(tally(queries, answers, threshold)["ALL"])
-        print(f"  {label:<22}{acc:>10}{wrong:>8}{missed:>8}{neg:>15}")
+        _out(f"  {label:<22}{acc:>10}{wrong:>8}{missed:>8}{neg:>15}")
 
 
 # --- the running service -----------------------------------------------------
@@ -248,15 +262,15 @@ def print_misses(
     queries: list[dict], answers: list[Answer], sources: list[str]
 ) -> None:
     """List every query the service got wrong, with what it answered."""
-    print("\nMisses")
+    _out("\nMisses")
     misses = 0
     for q, (got, _), source in zip(queries, answers, sources, strict=True):
         if got != q["expected"]:
             misses += 1
             want = q["expected"] or "unresolved"
-            print(f"  [{q['category']}] {q['query']!r}: expected {want}, got {source}")
+            _out(f"  [{q['category']}] {q['query']!r}: expected {want}, got {source}")
     if not misses:
-        print("  none")
+        _out("  none")
 
 
 def main() -> None:
@@ -283,7 +297,7 @@ def main() -> None:
     queries = load_queries(args.queries)
     if args.categories:
         queries = [q for q in queries if q["category"] in args.categories]
-    print(f"{len(queries)} queries, index {args.index}")
+    _out(f"{len(queries)} queries, index {args.index}")
     if args.service:
         answers, sources = service_answers(
             args.index, queries, args.wikidata, args.pause
@@ -301,8 +315,8 @@ def main() -> None:
         "Baseline: exact match on normalized alias", tally(queries, exact, 1.0)
     )
 
-    print("\nAll queries, by scorer and threshold")
-    print(
+    _out("\nAll queries, by scorer and threshold")
+    _out(
         f"  {'scorer':<18}{'thr':>5}{'accuracy':>10}{'wrong':>8}{'missed':>8}"
         f"{'unresolved ok':>15}"
     )
@@ -313,7 +327,7 @@ def main() -> None:
             acc, wrong, missed, neg = rates(
                 tally(queries, all_answers[name], threshold)["ALL"]
             )
-            print(f"  {name:<18}{threshold:>5}{acc:>10}{wrong:>8}{missed:>8}{neg:>15}")
+            _out(f"  {name:<18}{threshold:>5}{acc:>10}{wrong:>8}{missed:>8}{neg:>15}")
 
     scorer, threshold = args.detail.split("@")
     print_detail(

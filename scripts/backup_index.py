@@ -18,9 +18,14 @@ import argparse
 import hashlib
 import io
 import json
+import logging
 import sys
 import tarfile
 from pathlib import Path
+
+# Standard library only (the instance runs this with the system python3), so errors
+# go to stdlib logging rather than loguru; results go to stdout.
+log = logging.getLogger("backup_index")
 
 INDEX_NAME = "companies.full.json"
 META_NAME = "companies.full.meta.json"
@@ -28,6 +33,7 @@ MANIFEST = "MANIFEST.json"
 
 
 def _sha256(data: bytes) -> str:
+    """Hex SHA-256 digest of ``data``."""
     return hashlib.sha256(data).hexdigest()
 
 
@@ -43,6 +49,10 @@ def _check_index(data: bytes) -> int:
 
 
 def backup(index: Path, out_dir: Path) -> Path:
+    """Write a checked archive of the index, its metadata and a manifest.
+
+    Returns the archive path. Raises ``ValueError`` if the index does not load.
+    """
     data = index.read_bytes()
     companies = _check_index(data)
     meta_path = index.with_name(META_NAME)
@@ -69,6 +79,11 @@ def backup(index: Path, out_dir: Path) -> Path:
 
 
 def _read(archive: Path) -> dict[str, bytes]:
+    """The index, metadata and manifest from ``archive``, and nothing else.
+
+    Only those three plain files are read, never a path taken from the archive.
+    Raises ``ValueError`` if any of them is missing.
+    """
     out: dict[str, bytes] = {}
     with tarfile.open(archive, "r:gz") as tar:
         for member in tar.getmembers():
@@ -84,6 +99,7 @@ def _read(archive: Path) -> dict[str, bytes]:
 
 
 def verify(archive: Path) -> dict[str, object]:
+    """Check the archive's checksum and company count; return its manifest."""
     files = _read(archive)
     manifest = json.loads(files[MANIFEST])
     if _sha256(files[INDEX_NAME]) != manifest["index_sha256"]:
@@ -95,6 +111,11 @@ def verify(archive: Path) -> dict[str, object]:
 
 
 def restore(archive: Path, dest_dir: Path) -> Path:
+    """Verify ``archive``, then write the index and metadata into ``dest_dir``.
+
+    Each file is written beside its target and renamed, so a crash never leaves
+    half a file. Returns the restored index path.
+    """
     verify(archive)
     files = _read(archive)
     dest_dir.mkdir(parents=True, exist_ok=True)
@@ -108,6 +129,8 @@ def restore(archive: Path, dest_dir: Path) -> Path:
 
 
 def main() -> int:
+    """Run the ``backup``, ``verify`` or ``restore`` command; 1 means it failed."""
+    logging.basicConfig(format="%(levelname)s: %(message)s", stream=sys.stderr)
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     b = sub.add_parser("backup", help="write a verified archive")
@@ -121,13 +144,13 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.command == "backup":
-            print(f"wrote {backup(args.index, args.out_dir)}")
+            sys.stdout.write(f"wrote {backup(args.index, args.out_dir)}\n")
         elif args.command == "verify":
-            print(json.dumps(verify(args.archive), indent=2))
+            sys.stdout.write(json.dumps(verify(args.archive), indent=2) + "\n")
         else:
-            print(f"restored {restore(args.archive, args.dest_dir)}")
+            sys.stdout.write(f"restored {restore(args.archive, args.dest_dir)}\n")
     except (OSError, ValueError, tarfile.TarError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
+        log.error("%s", exc)
         return 1
     return 0
 
