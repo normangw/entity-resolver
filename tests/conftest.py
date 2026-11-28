@@ -1,3 +1,5 @@
+"""Shared test setup: keep the suite offline and reset rate limits per test."""
+
 import os
 
 # Keep the test suite offline: the fallback is on by default in production.

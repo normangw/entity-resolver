@@ -1,3 +1,5 @@
+"""Tests for scripts/monitor.py against a fake service."""
+
 import http.server
 import json
 import sys
@@ -15,7 +17,10 @@ def serve(answers: dict):
     """
 
     class Handler(http.server.BaseHTTPRequestHandler):
+        """Answers each request from the ``answers`` table."""
+
         def _reply(self, reply) -> None:
+            """Send a canned reply; a list gives one per call, repeating the last."""
             if isinstance(reply, list):
                 reply = reply.pop(0) if len(reply) > 1 else reply[0]
             status, body = reply
@@ -26,14 +31,17 @@ def serve(answers: dict):
             self.wfile.write(raw)
 
         def do_GET(self):
+            """Answer a GET by its path."""
             self._reply(answers[self.path])
 
         def do_POST(self):
+            """Answer a POST by its path and the company name in the body."""
             size = int(self.headers["Content-Length"])
             name = json.loads(self.rfile.read(size))["company_name"]
             self._reply(answers[f"{self.path}:{name}"])
 
         def log_message(self, *args):
+            """Keep the test output quiet."""
             pass
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -50,6 +58,7 @@ HEALTHY = {
 
 
 def test_a_healthy_service_passes_and_reports_the_build():
+    """A healthy service passes and reports the build."""
     server, url = serve(HEALTHY)
     try:
         failures, warnings, info = monitor.check(url, 4, 1000, 3000)
@@ -61,6 +70,7 @@ def test_a_healthy_service_passes_and_reports_the_build():
 
 
 def test_a_wrong_answer_is_a_failure():
+    """A wrong answer is a failure."""
     wrong = {**HEALTHY, "/resolve:Zyxwv Quantum Bakery": (200, {"status": "resolved"})}
     server, url = serve(wrong)
     try:
@@ -71,6 +81,7 @@ def test_a_wrong_answer_is_a_failure():
 
 
 def test_not_ready_is_a_failure_and_wikidata_busy_is_only_a_warning():
+    """Not ready is a failure and Wikidata busy is only a warning."""
     server, url = serve({**HEALTHY, "/ready": (503, {"status": "not ready"})})
     try:
         failures, _, _ = monitor.check(url, 2, 1000, 3000)
@@ -89,11 +100,13 @@ def test_not_ready_is_a_failure_and_wikidata_busy_is_only_a_warning():
 
 
 def test_an_unreachable_service_is_a_failure():
+    """An unreachable service is a failure."""
     failures, _, _ = monitor.check("http://127.0.0.1:1", 2, 1000, 3000)
     assert failures and "cannot reach" in failures[0]
 
 
 def test_smoke_cases_check_every_expected_field(tmp_path):
+    """Smoke cases check every expected field."""
     cases = tmp_path / "smoke.jsonl"
     cases.write_text(
         "# a comment\n"
@@ -116,6 +129,7 @@ def test_smoke_cases_check_every_expected_field(tmp_path):
 
 
 def test_a_smoke_case_needs_an_expectation(tmp_path):
+    """A smoke case needs an expectation."""
     bad = tmp_path / "smoke.jsonl"
     bad.write_text('{"company_name": "Lyft"}\n')
     try:
@@ -127,6 +141,7 @@ def test_a_smoke_case_needs_an_expectation(tmp_path):
 
 
 def test_a_wrong_version_is_a_failure():
+    """A wrong version is a failure."""
     server, url = serve(
         {**HEALTHY, "/health": (200, {"status": "ok", "version": "0.1.0"})}
     )
@@ -138,6 +153,7 @@ def test_a_wrong_version_is_a_failure():
 
 
 def test_the_seed_smoke_file_is_valid():
+    """The seed smoke file is valid."""
     path = Path(__file__).parents[1] / "eval" / "smoke-seed.jsonl"
     assert len(monitor.load_cases(str(path))) >= 5
 
@@ -153,6 +169,7 @@ SMOKE_ANSWERS = {
 
 
 def smoke(answers, cases):
+    """Run the monitor's smoke check on ``cases`` against a fake service."""
     server, url = serve(answers)
     try:
         return monitor.check(url, 0, 1000, 3000, cases=cases, busy_retry_seconds=0)
@@ -161,6 +178,7 @@ def smoke(answers, cases):
 
 
 def test_smoke_a_busy_wikidata_answer_is_retried_then_a_warning():
+    """Smoke mode: a busy Wikidata answer is retried then a warning."""
     answers = {**SMOKE_ANSWERS, "/resolve:YouTube": BUSY}
     failures, warnings, _ = smoke(answers, [LOCAL_CASE, WIKIDATA_CASE])
     assert failures == []
@@ -168,6 +186,7 @@ def test_smoke_a_busy_wikidata_answer_is_retried_then_a_warning():
 
 
 def test_smoke_a_busy_answer_that_recovers_on_retry_passes_cleanly():
+    """Smoke mode: a busy answer that recovers on retry passes cleanly."""
     ok = SMOKE_ANSWERS["/resolve:YouTube"]
     answers = {**SMOKE_ANSWERS, "/resolve:YouTube": [BUSY, ok]}
     failures, warnings, _ = smoke(answers, [LOCAL_CASE, WIKIDATA_CASE])
@@ -175,18 +194,21 @@ def test_smoke_a_busy_answer_that_recovers_on_retry_passes_cleanly():
 
 
 def test_smoke_a_busy_local_answer_is_a_failure():
+    """Smoke mode: a busy local answer is a failure."""
     answers = {**SMOKE_ANSWERS, "/resolve:Lyft": BUSY}
     failures, _, _ = smoke(answers, [LOCAL_CASE, WIKIDATA_CASE])
     assert failures == ["'Lyft': 503 on a local-index answer"]
 
 
 def test_smoke_a_wrong_wikidata_answer_is_still_a_failure():
+    """Smoke mode: a wrong Wikidata answer is still a failure."""
     answers = {**SMOKE_ANSWERS, "/resolve:YouTube": (200, {"status": "unresolved"})}
     failures, _, _ = smoke(answers, [LOCAL_CASE, WIKIDATA_CASE])
     assert failures == ["'YouTube': status expected 'resolved', got 'unresolved'"]
 
 
 def test_warnings_use_the_warn_exit_code(tmp_path, monkeypatch, capsys):
+    """Warnings use the warn exit code."""
     cases = tmp_path / "smoke.jsonl"
     cases.write_text(f"{json.dumps(LOCAL_CASE)}\n{json.dumps(WIKIDATA_CASE)}\n")
     server, url = serve({**SMOKE_ANSWERS, "/resolve:YouTube": BUSY})

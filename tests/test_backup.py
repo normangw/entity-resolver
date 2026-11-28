@@ -1,3 +1,5 @@
+"""Tests for scripts/backup_index.py: back up, verify and restore the index."""
+
 import json
 import sys
 import tarfile
@@ -10,6 +12,7 @@ import backup_index  # noqa: E402
 
 
 def make_index(dir_: Path) -> Path:
+    """Write a three-company index and its metadata into ``dir_``."""
     index = dir_ / "companies.full.json"
     records = [
         {"wikidata_id": f"Q{i}", "canonical_name": f"Co {i}", "aliases": [f"Co {i}"]}
@@ -23,6 +26,7 @@ def make_index(dir_: Path) -> Path:
 
 
 def test_backup_then_restore_gives_back_the_same_bytes(tmp_path):
+    """Backup then restore gives back the same bytes."""
     src = tmp_path / "src"
     src.mkdir()
     index = make_index(src)
@@ -33,6 +37,7 @@ def test_backup_then_restore_gives_back_the_same_bytes(tmp_path):
 
 
 def test_a_damaged_archive_is_refused_and_nothing_is_written(tmp_path):
+    """A damaged archive is refused and nothing is written."""
     src = tmp_path / "src"
     src.mkdir()
     archive = backup_index.backup(make_index(src), tmp_path / "backups")
@@ -52,6 +57,7 @@ def test_a_damaged_archive_is_refused_and_nothing_is_written(tmp_path):
 
 
 def test_a_file_that_is_not_an_index_is_not_backed_up(tmp_path):
+    """A file that is not an index is not backed up."""
     junk = tmp_path / "companies.full.json"
     junk.write_text("[]", encoding="utf-8")
     with pytest.raises(ValueError):

@@ -29,6 +29,7 @@ ROWS = [
 
 
 def wait_done(client, job_id, timeout=15):
+    """Poll a job's status until it is done or failed, up to ``timeout`` s."""
     deadline = time.monotonic() + timeout
     while True:
         status = client.get(f"/upload/{job_id}/status").json()
@@ -40,6 +41,7 @@ def wait_done(client, job_id, timeout=15):
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    """A test client with uploads in ``tmp_path`` and the index loaded."""
     monkeypatch.setattr(settings, "upload_dir", tmp_path / "uploads")
     with TestClient(app) as c:
         deadline = time.monotonic() + 5
@@ -50,6 +52,7 @@ def client(tmp_path, monkeypatch):
 
 
 def xlsx_bytes(rows=ROWS, sheet="Data") -> bytes:
+    """``rows`` as the bytes of a one-sheet workbook."""
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = sheet
@@ -65,6 +68,7 @@ def xlsx_bytes(rows=ROWS, sheet="Data") -> bytes:
 
 
 def csv_bytes(rows=ROWS) -> bytes:
+    """``rows`` as UTF-8 CSV bytes; None becomes an empty cell."""
     import csv
 
     buf = io.StringIO(newline="")
@@ -73,10 +77,12 @@ def csv_bytes(rows=ROWS) -> bytes:
 
 
 def upload(client, data: bytes, name: str, mime: str = "application/octet-stream"):
+    """Upload ``data`` as a file named ``name``."""
     return client.post("/upload", files={"file": (name, data, mime)})
 
 
 def run_job(client, job_id, **body):
+    """Start resolving an uploaded job and wait until it finishes."""
     body.setdefault("column", 0)
     r = client.post(f"/upload/{job_id}/resolve", json=body)
     assert r.status_code == 202, r.text
@@ -90,6 +96,7 @@ def run_job(client, job_id, **body):
 
 
 def test_xlsx_flow_resolves_and_preserves_every_original_cell(client):
+    """XLSX flow resolves and preserves every original cell."""
     up = upload(client, xlsx_bytes(), "companies.xlsx", XLSX)
     assert up.status_code == 200
     meta = up.json()
@@ -130,6 +137,7 @@ def test_xlsx_flow_resolves_and_preserves_every_original_cell(client):
 
 
 def test_csv_flow_keeps_original_rows_and_neutralizes_formulas(client):
+    """CSV flow keeps original rows and neutralizes formulas."""
     meta = upload(client, csv_bytes(), "list.csv", "text/csv").json()
     assert meta["kind"] == "csv" and meta["sheets"] == []
     status = run_job(client, meta["id"], column=0)
@@ -146,6 +154,7 @@ def test_csv_flow_keeps_original_rows_and_neutralizes_formulas(client):
 
 
 def test_region_changes_the_result(client):
+    """Region changes the result."""
     rows = [["Company"], ["Apple Inc."]]
     meta = upload(client, xlsx_bytes(rows), "a.xlsx").json()
     us = run_job(client, meta["id"], column=0, region="us")["summary"]
@@ -155,6 +164,7 @@ def test_region_changes_the_result(client):
 
 
 def test_no_header_and_choosing_another_column(client):
+    """No header and choosing another column."""
     rows = [["note one", "Apple Inc."], ["note two", "Wal-Mart Stores Inc."]]
     meta = upload(client, csv_bytes(rows), "n.csv").json()
     prev = client.get(
@@ -167,6 +177,7 @@ def test_no_header_and_choosing_another_column(client):
 
 
 def test_second_sheet_can_be_chosen(client):
+    """Second sheet can be chosen."""
     wb = openpyxl.Workbook()
     wb.active.title = "Empty"
     wb.active.append(["x"])
@@ -185,6 +196,7 @@ def test_second_sheet_can_be_chosen(client):
 
 
 def test_wrong_column_and_empty_sheet_are_rejected(client):
+    """Wrong column and empty sheet are rejected."""
     meta = upload(client, csv_bytes([["Company"], ["Apple Inc."]]), "a.csv").json()
     r = client.post(f"/upload/{meta['id']}/resolve", json={"column": 5})
     assert r.status_code == 400
@@ -195,6 +207,7 @@ def test_wrong_column_and_empty_sheet_are_rejected(client):
 
 
 def test_too_many_rows_is_rejected(client, monkeypatch):
+    """Too many rows is rejected."""
     monkeypatch.setattr(settings, "upload_max_rows", 3)
     rows = [["Company"]] + [["Apple Inc."]] * 4
     meta = upload(client, csv_bytes(rows), "big.csv").json()
@@ -206,6 +219,7 @@ def test_too_many_rows_is_rejected(client, monkeypatch):
 
 
 def test_overlong_name_is_skipped_not_dropped(client):
+    """Overlong name is skipped not dropped."""
     rows = [["Company"], ["A" * 300], ["Apple Inc."]]
     meta = upload(client, csv_bytes(rows), "long.csv").json()
     s = run_job(client, meta["id"])["summary"]
@@ -213,6 +227,7 @@ def test_overlong_name_is_skipped_not_dropped(client):
 
 
 def test_upload_rejections(client):
+    """Upload rejections."""
     assert upload(client, b"a,b\n", "x.txt").status_code == 400
     assert upload(client, b"x", "macro.xlsm").status_code == 400
     assert upload(client, b"MZ\x90\x00", "fake.xlsx").status_code == 400
@@ -224,6 +239,7 @@ def test_upload_rejections(client):
 
 
 def test_oversized_upload_is_refused_and_cleaned_up(client, monkeypatch, tmp_path):
+    """Oversized upload is refused and cleaned up."""
     monkeypatch.setattr(settings, "upload_max_bytes", 100)
     r = upload(client, b"a" * 500, "big.csv")
     assert r.status_code == 413
@@ -231,17 +247,20 @@ def test_oversized_upload_is_refused_and_cleaned_up(client, monkeypatch, tmp_pat
 
 
 def test_unknown_or_malformed_ids_are_404(client):
+    """Unknown or malformed ids are 404."""
     for bad in ("0" * 32, "../etc", "not-an-id"):
         assert client.get(f"/upload/{bad}/status").status_code == 404
         assert client.get(f"/upload/{bad}/download").status_code == 404
 
 
 def test_download_before_done_is_409(client):
+    """Download before done is 409."""
     meta = upload(client, csv_bytes([["Company"], ["Apple Inc."]]), "a.csv").json()
     assert client.get(f"/upload/{meta['id']}/download").status_code == 409
 
 
 def test_resolve_while_model_loading_is_503(client):
+    """Resolve while model loading is 503."""
     meta = upload(client, csv_bytes([["Company"], ["Apple Inc."]]), "a.csv").json()
     saved, app.state.resolver = app.state.resolver, None
     try:
@@ -252,6 +271,7 @@ def test_resolve_while_model_loading_is_503(client):
 
 
 def test_expired_uploads_are_swept(client, monkeypatch, tmp_path):
+    """Expired uploads are swept."""
     meta = upload(client, csv_bytes([["Company"], ["Apple Inc."]]), "a.csv").json()
     monkeypatch.setattr(settings, "upload_ttl_seconds", 1)
     app.state.jobs.ttl = 0
@@ -261,6 +281,7 @@ def test_expired_uploads_are_swept(client, monkeypatch, tmp_path):
 
 
 def test_sweep_leaves_foreign_directories_alone(tmp_path):
+    """Sweep leaves foreign directories alone."""
     from entity_resolver.uploads import JobStore
 
     root = tmp_path / "shared"
@@ -305,7 +326,10 @@ def test_verify_catches_a_dropped_or_altered_row(tmp_path):
 
 
 def test_resolver_failure_marks_job_error_without_leaking(client, monkeypatch):
+    """Resolver failure marks job error without leaking."""
+
     def boom(self, name, region="world"):
+        """Fail with an internal error that must not reach the user."""
         raise RuntimeError("secret internal detail")
 
     monkeypatch.setattr(Resolver, "resolve", boom)
@@ -316,6 +340,7 @@ def test_resolver_failure_marks_job_error_without_leaking(client, monkeypatch):
 
 
 def test_gbk_csv_resolves_and_is_noted(client):
+    """GBK CSV resolves and is noted."""
     data = "公司名称,城市\n沃尔玛,本顿维尔\n".encode("gbk")
     up = client.post("/upload", files={"file": ("g.csv", data, "text/csv")}).json()
     resp = client.post(
@@ -328,6 +353,7 @@ def test_gbk_csv_resolves_and_is_noted(client):
 
 
 def test_truncated_utf16_upload_is_400_not_500(client):
+    """Truncated UTF-16 upload is 400 not 500."""
     data = "Name\nApple\n".encode("utf-16")[:-1]
     up = client.post("/upload", files={"file": ("u.csv", data, "text/csv")})
     assert up.status_code in (200, 400)
@@ -337,6 +363,7 @@ def test_truncated_utf16_upload_is_400_not_500(client):
 
 
 def test_xlsx_result_carries_values_only_note(client):
+    """XLSX result carries values-only note."""
     up = client.post("/upload", files={"file": ("a.xlsx", xlsx_bytes(), XLSX)}).json()
     client.post(f"/upload/{up['id']}/resolve", json={"sheet": "Data", "column": 0})
     status = wait_done(client, up["id"])
@@ -344,6 +371,7 @@ def test_xlsx_result_carries_values_only_note(client):
 
 
 def test_expired_upload_is_gone_without_another_upload(client):
+    """Expired upload is gone without another upload."""
     up = client.post(
         "/upload", files={"file": ("a.csv", csv_bytes(), "text/csv")}
     ).json()
@@ -353,10 +381,14 @@ def test_expired_upload_is_gone_without_another_upload(client):
 
 
 def test_busy_wikidata_marks_rows_retry_and_keeps_local_matches(client):
+    """Busy Wikidata marks rows retry and keeps local matches."""
     from entity_resolver import main
 
     class Down:
+        """A Wikidata client that is always down."""
+
         def lookup(self, name, language="en"):
+            """Fail like a busy Wikidata."""
             raise main.WikidataUnavailable("down")
 
     client.app.state.wikidata = Down()
@@ -376,6 +408,7 @@ def test_busy_wikidata_marks_rows_retry_and_keeps_local_matches(client):
 
 
 def test_column_picker_prefers_supplier_over_a_contact_name():
+    """Column picker prefers supplier over a contact name."""
     from entity_resolver.uploads import suggest_column
 
     assert suggest_column(["Vendor ID", "Contact Name", "Supplier", "Phone"]) == 2
@@ -385,6 +418,7 @@ def test_column_picker_prefers_supplier_over_a_contact_name():
 
 
 def test_summary_counts_review_rows_and_flags_a_partial_job(client, monkeypatch):
+    """Summary counts review rows and flags a partial job."""
     monkeypatch.setattr(
         "entity_resolver.main.note_for",
         lambda name: "split" if "apple" in name.lower() else None,

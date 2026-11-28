@@ -1,3 +1,5 @@
+"""Tests for the typed settings and their fail-fast validators."""
+
 from pathlib import Path
 
 import pytest
@@ -8,6 +10,7 @@ from entity_resolver.config import Settings
 
 @pytest.mark.parametrize("timeout", [0, -1])
 def test_rejects_nonpositive_timeout(timeout: int) -> None:
+    """Rejects nonpositive timeout."""
     with pytest.raises(ValidationError, match="wikidata_timeout"):
         Settings(_env_file=None, wikidata_timeout=timeout)
 
@@ -15,6 +18,7 @@ def test_rejects_nonpositive_timeout(timeout: int) -> None:
 def test_reads_timeout_from_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Reads timeout from environment."""
     monkeypatch.setenv("WIKIDATA_TIMEOUT", "25")
 
     assert Settings(_env_file=None).wikidata_timeout == 25
@@ -23,6 +27,7 @@ def test_reads_timeout_from_environment(
 def test_rejects_invalid_environment_timeout(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """Rejects invalid environment timeout."""
     monkeypatch.setenv("WIKIDATA_TIMEOUT", "-1")
 
     with pytest.raises(ValidationError, match="wikidata_timeout"):
@@ -31,12 +36,14 @@ def test_rejects_invalid_environment_timeout(
 
 @pytest.mark.parametrize("threshold", [-0.1, 1.1, float("nan")])
 def test_rejects_invalid_match_threshold(threshold: float) -> None:
+    """Rejects invalid match threshold."""
     with pytest.raises(ValidationError, match="match_threshold"):
         Settings(_env_file=None, match_threshold=threshold)
 
 
 @pytest.mark.parametrize("threshold", [0.0, 1.0])
 def test_accepts_threshold_boundaries(threshold: float) -> None:
+    """Accepts threshold boundaries."""
     assert (
         Settings(_env_file=None, match_threshold=threshold).match_threshold == threshold
     )
@@ -44,6 +51,7 @@ def test_accepts_threshold_boundaries(threshold: float) -> None:
 
 @pytest.mark.parametrize("delay", [-1.0, float("inf"), float("nan")])
 def test_rejects_invalid_model_delay(delay: float) -> None:
+    """Rejects invalid model delay."""
     with pytest.raises(ValidationError, match="model_delay_seconds"):
         Settings(_env_file=None, model_delay_seconds=delay)
 
@@ -52,6 +60,7 @@ def test_reads_resolver_settings_from_environment(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
+    """Reads resolver settings from environment."""
     index = tmp_path / "companies.json"
     index.write_text("[]", encoding="utf-8")
     monkeypatch.setenv("ALIAS_INDEX_PATH", str(index))
@@ -66,11 +75,13 @@ def test_reads_resolver_settings_from_environment(
 
 
 def test_rejects_missing_alias_index(tmp_path: Path) -> None:
+    """Rejects missing alias index."""
     with pytest.raises(ValidationError, match="alias_index_path"):
         Settings(_env_file=None, alias_index_path=tmp_path / "missing.json")
 
 
 def test_rejects_directory_as_alias_index(tmp_path: Path) -> None:
+    """Rejects directory as alias index."""
     with pytest.raises(ValidationError, match="alias_index_path"):
         Settings(_env_file=None, alias_index_path=tmp_path)
 
