@@ -22,7 +22,7 @@
 
 **Documentation.** [Discussion (PDF)](discussion.pdf) · [Runbook](docs/runbook.md) (install, deploy, roll back, back up, restore, reboot) · [Architecture](docs/architecture.md) · [Time limits](docs/time-limits.md) · [Scaling](docs/scaling.md) · [Security](docs/security.md) · [Drills](docs/drills.md) · [SLO](docs/slo.md) · [Evaluation](eval/README.md) · [Changelog](CHANGELOG.md)
 
-**Data.** The full alias index (`data/companies.full.json`, about 14,000 companies listed on a stock exchange, with multilingual aliases and LEIs) is built from Wikidata by `uv run python scripts/build_index.py --out data/companies.full.json`. A rebuild takes about 20 minutes. <!-- TODO(#106): replace with the measured time of a full build_index.py run --> It is git-ignored and never baked into the image: on the server it lives in the `alias-index` Docker volume (see [Load the full index](#load-the-full-index)), with verified backups kept off the instance (see [Backup and restore](#backup-and-restore)). Without it the app serves a bundled 5-company seed, which is what tests and CI use.
+**Data.** The full alias index (`data/companies.full.json`, about 14,000 companies listed on a stock exchange, with multilingual aliases and LEIs) is built from Wikidata by `uv run python scripts/build_index.py --out data/companies.full.json`. A full rebuild from an empty cache took 28 minutes (1,688 s) on 2026-11-28, including 16 retries after Wikidata throttling (HTTP 429); it found 14,193 companies, so counts drift a little as Wikidata changes. An interrupted run resumes from `data/.wikidata-cache`. It is git-ignored and never baked into the image: on the server it lives in the `alias-index` Docker volume (see [Load the full index](#load-the-full-index)), with verified backups kept off the instance (see [Backup and restore](#backup-and-restore)). Without it the app serves a bundled 5-company seed, which is what tests and CI use.
 
 ### Every endpoint, copy and paste
 
@@ -219,7 +219,7 @@ curl -vI https://$HOST/health     # look for "SSL certificate verify ok" and HTT
 
 #### Load the full index
 
-The image carries only the 5-company seed. The full index (`data/companies.full.json`, about 20 minutes to rebuild and git-ignored) goes into the `alias-index` volume, so deploys and rollbacks never touch it:
+The image carries only the 5-company seed. The full index (`data/companies.full.json`, about 30 minutes to rebuild and git-ignored) goes into the `alias-index` volume, so deploys and rollbacks never touch it:
 
 ```bash
 scripts/load_index.sh data/companies.full.json            # an index file
@@ -521,7 +521,7 @@ uv run mypy src/          # type check
 
 ## Backup and restore
 
-The alias index (`data/companies.full.json`) takes about 20 minutes to rebuild and is git-ignored, so it lives only where it was built. Keep a verified copy somewhere other than that machine (a GitHub release asset, a Jetstream volume snapshot, a cloud bucket).
+The alias index (`data/companies.full.json`) takes about 30 minutes to rebuild and is git-ignored, so it lives only where it was built. Keep a verified copy somewhere other than that machine (a GitHub release asset, a Jetstream volume snapshot, a cloud bucket).
 
 ```bash
 python scripts/backup_index.py backup data/companies.full.json backups/   # writes backups/alias-index-<build date>.tar.gz and verifies it

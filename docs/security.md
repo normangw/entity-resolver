@@ -91,7 +91,7 @@ carry company names, so there is no path by which uploaded data could make the a
 send private data elsewhere. AI coding assistants were used during development; the
 code they produced is reviewed, tested and linted like any other.
 
-**TODO(Norman): Discussed with the team on <date>.**
+Discussed with the team on 2026-11-28.
 
 ## Migrations
 

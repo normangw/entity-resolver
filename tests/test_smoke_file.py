@@ -24,6 +24,7 @@ FULL_INDEX = ROOT / "data" / "companies.full.json"
 
 
 def test_the_full_smoke_file_is_valid():
+    """The full smoke file is valid."""
     cases = monitor.load_cases(str(SMOKE))
     assert len(cases) >= 15
     assert any(monitor.is_local(c) for c in cases)
@@ -33,6 +34,7 @@ def test_the_full_smoke_file_is_valid():
 
 @pytest.mark.skipif(not FULL_INDEX.exists(), reason="needs data/companies.full.json")
 def test_local_smoke_answers_hold_on_the_full_index(monkeypatch):
+    """Local smoke answers hold on the full index."""
     local = [c for c in monitor.load_cases(str(SMOKE)) if monitor.is_local(c)]
     monkeypatch.setattr(settings, "alias_index_path", FULL_INDEX)
     monkeypatch.setattr(settings, "rate_limit_resolve_per_min", 0)

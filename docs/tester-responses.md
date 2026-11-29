@@ -41,7 +41,7 @@ straight into a join.
    vendor columns, did the same. Placeholders are now compared with spaces removed.
 2. **"Time Warner" resolved to Time Warner Cable (#84).** This was index data, not
    matching logic: Wikidata files "Time Warner" and "Time-Warner" as aliases of the
-   cable company. Rebuilding the index takes about 20 minutes and would bring the same
+   cable company. Rebuilding the index takes about 30 minutes and would bring the same
    aliases back, so the wrong aliases are dropped when any index loads. The name now
    goes to Wikidata and returns WarnerMedia (Q191715), still flagged for review with
    the successor note.

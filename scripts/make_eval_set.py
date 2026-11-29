@@ -24,6 +24,8 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
+from loguru import logger
+
 from entity_resolver.resolver import REGIONS, normalize
 
 # (messy query, canonical English label on Wikidata, ISO country)
@@ -159,6 +161,7 @@ EU_CODES = REGIONS["eu"]
 
 
 def region_of(country: str) -> str | None:
+    """The app's region code for an ISO country code, or None."""
     for key in ("us", "cn", "gb", "jp"):
         if country in REGIONS[key]:
             return key
@@ -166,6 +169,7 @@ def region_of(country: str) -> str | None:
 
 
 def typo(name: str, rng: random.Random) -> str:
+    """``name`` with one random deletion, swap or doubled letter."""
     i = rng.randrange(1, len(name) - 1)
     kind = rng.choice(["delete", "swap", "double"])
     if kind == "delete":
@@ -176,6 +180,7 @@ def typo(name: str, rng: random.Random) -> str:
 
 
 def main() -> None:
+    """Build the evaluation queries from the index and write them as JSON lines."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--index", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=Path("eval/queries.jsonl"))
@@ -197,9 +202,12 @@ def main() -> None:
     for query, label, country in VARIANTS:
         hits = by_label.get((label.casefold(), country), [])
         if len(hits) != 1:
-            print(
-                f"SKIPPED variant {query!r}: {len(hits)} index records labelled "
-                f"{label!r} in {country}"
+            logger.warning(
+                "SKIPPED variant {!r}: {} index records labelled {!r} in {}",
+                query,
+                len(hits),
+                label,
+                country,
             )
             continue
         rows.append(
@@ -261,7 +269,9 @@ def main() -> None:
 
     for name in NOT_LISTED:
         if by_alias.get(normalize(name)):
-            print(f"DROPPED not_listed {name!r}: exactly matches an index alias")
+            logger.warning(
+                "DROPPED not_listed {!r}: exactly matches an index alias", name
+            )
             continue
         rows.append({"query": name, "expected": None, "category": "not_listed"})
 
@@ -269,7 +279,7 @@ def main() -> None:
         rows.append({"query": name, "expected": None, "category": "junk"})
     for query, qid in SAME_NAME:
         if qid not in owner:
-            print(f"SKIPPED same_name {query!r}: {qid} is not in the index")
+            logger.warning("SKIPPED same_name {!r}: {} is not in the index", query, qid)
             continue
         rows.append({"query": query, "expected": qid, "category": "same_name"})
     for name in NON_COMPANY:
@@ -283,7 +293,7 @@ def main() -> None:
     counts = defaultdict(int)
     for r in rows:
         counts[r["category"]] += 1
-    print(f"wrote {len(rows)} queries to {args.out}: {dict(counts)}")
+    logger.info("wrote {} queries to {}: {}", len(rows), args.out, dict(counts))
 
 
 if __name__ == "__main__":

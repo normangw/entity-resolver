@@ -95,8 +95,9 @@ and `SITE_ADDRESS`, run `scripts/load_index.sh` once, then `scripts/deploy.sh 0.
 ## v0.1.0 (2026-11-12)
 
 Everything on `main` before Deliverable 3: the walking skeleton testers used in
-Homework 3, plus the hardening that followed their findings. Tag `v0.1.0` marks commit
-`9031f63`, for history only: it predates the release pipeline, so there is no
+Homework 3, plus the hardening that followed their findings. Commit `9031f63` is
+v0.1.0, for history only (it was never tagged): it predates the release pipeline, so
+there is no
 `ghcr.io/normangw/entity-resolver:0.1.0` image and `scripts/deploy.sh` cannot deploy
 or roll back to it. The first deployable release is v0.2.0.
 

@@ -1,3 +1,5 @@
+"""Tests for the API endpoints, startup and the resolve flow."""
+
 import asyncio
 import threading
 import time
@@ -79,6 +81,7 @@ def test_settings_rejects_bad_timeout():
 
 
 def test_resolve_known_company():
+    """Resolve known company."""
     with TestClient(app) as client:
         wait_ready(client)
         r = client.post("/resolve", json={"company_name": "Wal-Mart Stores Inc."})
@@ -90,6 +93,7 @@ def test_resolve_known_company():
 
 
 def test_resolve_non_english_alias():
+    """Resolve non-English alias."""
     with TestClient(app) as client:
         wait_ready(client)
         r = client.post("/resolve", json={"company_name": "上海航空", "language": "zh"})
@@ -97,6 +101,7 @@ def test_resolve_non_english_alias():
 
 
 def test_resolve_unknown_company_is_unresolved():
+    """Resolve unknown company is unresolved."""
     with TestClient(app) as client:
         wait_ready(client)
         r = client.post("/resolve", json={"company_name": "Zyxwv Quantum Bakery"})
@@ -104,6 +109,7 @@ def test_resolve_unknown_company_is_unresolved():
 
 
 def test_resolve_rejects_blank_name():
+    """Resolve rejects blank name."""
     with TestClient(app) as client:
         r = client.post("/resolve", json={"company_name": "   "})
     assert r.status_code == 422
@@ -113,6 +119,7 @@ def test_resolve_uses_stubbed_model(monkeypatch):
     """The endpoint returns the model client's result without the real index."""
 
     def fake_resolve(self: Resolver, name: str, region: str = "world") -> Match:
+        """Return a fixed stub match whatever the name."""
         return Match(
             entity=Entity(
                 wikidata_id="QSTUB",
@@ -142,6 +149,7 @@ def test_health_answers_during_slow_resolve(monkeypatch):
     started = threading.Event()
 
     def slow_resolve(self: Resolver, name: str, region: str = "world") -> None:
+        """Signal that the lookup started, then block for one second."""
         started.set()
         time.sleep(1.0)
         return None
@@ -149,6 +157,7 @@ def test_health_answers_during_slow_resolve(monkeypatch):
     monkeypatch.setattr(Resolver, "resolve", slow_resolve)
 
     async def run() -> None:
+        """Start a slow lookup, then check that ``/health`` still answers quickly."""
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(
             transport=transport, base_url="http://test"
@@ -175,6 +184,7 @@ def test_requests_during_loading(monkeypatch):
     real_init = Resolver.__init__
 
     def slow_init(self: Resolver, *args, **kwargs) -> None:
+        """Wait until the test releases startup, then load the index."""
         assert release.wait(5)
         real_init(self, *args, **kwargs)
 
@@ -207,12 +217,14 @@ def test_resolve_region_filters_results():
 
 
 def test_resolve_rejects_unknown_region():
+    """Resolve rejects unknown region."""
     with TestClient(app) as client:
         r = client.post("/resolve", json={"company_name": "Apple", "region": "mars"})
     assert r.status_code == 422
 
 
 def _walmart_candidate() -> Match:
+    """A low-confidence local candidate for Walmart with an LEI."""
     return Match(
         entity=Entity(
             wikidata_id="Q483551",
@@ -227,6 +239,7 @@ def _walmart_candidate() -> Match:
 
 
 def _force_low_confidence(monkeypatch) -> None:
+    """Make the resolver find no match and offer only the Walmart candidate."""
     monkeypatch.setattr(Resolver, "resolve", lambda self, name, region="world": None)
     monkeypatch.setattr(
         Resolver,
@@ -253,6 +266,7 @@ _WALMART_RECORD = {
 
 
 def _stub_gleif(monkeypatch, payload=_WALMART_RECORD) -> None:
+    """Make the GLEIF client return ``payload`` instead of calling the API."""
     from entity_resolver import gleif
 
     monkeypatch.setattr(
@@ -278,6 +292,7 @@ def test_low_confidence_is_settled_by_gleif(monkeypatch):
 
 
 def test_low_confidence_stays_unresolved_when_gleif_is_off(monkeypatch):
+    """Low confidence stays unresolved when GLEIF is off."""
     from entity_resolver.config import settings
 
     _force_low_confidence(monkeypatch)
@@ -290,10 +305,12 @@ def test_low_confidence_stays_unresolved_when_gleif_is_off(monkeypatch):
 
 
 def test_gleif_failure_falls_back_to_unresolved(monkeypatch):
+    """GLEIF failure falls back to unresolved."""
     from entity_resolver import gleif
     from entity_resolver.config import settings
 
     def boom(self, leis):
+        """Fail like an unreachable GLEIF API."""
         raise OSError("gleif down")
 
     _force_low_confidence(monkeypatch)
@@ -307,6 +324,7 @@ def test_gleif_failure_falls_back_to_unresolved(monkeypatch):
 
 
 def test_local_match_reports_local_source():
+    """Local match reports local source."""
     with TestClient(app) as client:
         wait_ready(client)
         data = client.post("/resolve", json={"company_name": "Apple Inc."}).json()
@@ -335,6 +353,7 @@ def test_index_not_in_openapi_schema():
 
 
 def test_unknown_language_is_rejected():
+    """Unknown language is rejected."""
     with TestClient(app) as client:
         wait_ready(client)
         r = client.post("/resolve", json={"company_name": "Walmart", "language": "xx"})
@@ -350,6 +369,7 @@ def test_upload_resolver_does_not_retry_a_failed_lookup(monkeypatch):
     calls: list[str] = []
 
     async def always_unavailable(state, name, region, language="en"):
+        """Record the name, then fail like a busy Wikidata."""
         calls.append(name)
         raise HTTPException(503, "Wikidata is unavailable; retry shortly")
 

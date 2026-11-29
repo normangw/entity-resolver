@@ -39,6 +39,7 @@ one each time (or set the APP_URL variable the scheduled workflow reads).
 
 import argparse
 import json
+import logging
 import os
 import statistics
 import sys
@@ -54,6 +55,9 @@ CANARIES: tuple[dict[str, str], ...] = (
 )
 # Keys of a case that are sent with the request; every other key is an expectation.
 REQUEST_KEYS = ("company_name", "region", "language")
+# Standard library only (deploy.sh runs this with the host's python3), so problems
+# with the monitor itself go to stdlib logging; the check report goes to stdout.
+log = logging.getLogger("monitor")
 
 
 def load_cases(path: str) -> list[dict[str, Any]]:
@@ -228,7 +232,7 @@ def notify(webhook: str, text: str) -> None:
         )
         urllib.request.urlopen(request, timeout=10).close()
     except OSError as exc:
-        print(f"could not notify: {exc}", file=sys.stderr)
+        log.warning("could not notify: %s", exc)
 
 
 def main() -> int:
@@ -263,6 +267,7 @@ def main() -> int:
         help="environment variable holding a webhook URL to post failures to",
     )
     args = parser.parse_args()
+    logging.basicConfig(format="%(levelname)s: %(message)s", stream=sys.stderr)
     cases = load_cases(args.smoke) if args.smoke else None
     failures, warnings, info = check(
         args.url,
@@ -273,22 +278,18 @@ def main() -> int:
         args.expect_version,
         args.busy_retry_seconds,
     )
-    for line in info:
-        print(f"info: {line}")
-    for line in warnings:
-        print(f"warning: {line}")
-    for line in failures:
-        print(f"FAIL: {line}")
+    report = [f"info: {line}" for line in info]
+    report += [f"warning: {line}" for line in warnings]
+    report += [f"FAIL: {line}" for line in failures]
+    if not failures:
+        report.append("ok, with warnings" if warnings else "ok")
+    sys.stdout.write("".join(f"{line}\n" for line in report))
     if failures:
         hook = os.environ.get(args.webhook_env or "")
         if hook:
             notify(hook, f"entity-resolver monitor: {'; '.join(failures)}")
         return 1
-    if warnings:
-        print("ok, with warnings")
-        return args.warn_exit_code
-    print("ok")
-    return 0
+    return args.warn_exit_code if warnings else 0
 
 
 if __name__ == "__main__":

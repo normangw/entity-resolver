@@ -16,6 +16,7 @@ interrupted run resumes instead of starting over.
 
 import argparse
 import json
+import logging
 import re
 import sys
 import time
@@ -25,6 +26,10 @@ import urllib.request
 from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
+
+# Standard library only, so progress goes to stdlib logging (stderr), not loguru;
+# the build summary goes to stdout.
+log = logging.getLogger("build_index")
 
 ENDPOINT = "https://query.wikidata.org/sparql"
 USER_AGENT = "entity-resolver-course-project/0.1 (DSAN 6700, Georgetown)"
@@ -56,16 +61,18 @@ def sparql(query: str, attempts: int = 4) -> list[dict[str, dict[str, str]]]:
             if attempt == attempts:
                 raise
             wait = 5 * attempt
-            print(f"  retry {attempt} after {err!r}; waiting {wait}s", file=sys.stderr)
+            log.warning("retry %d after %r; waiting %ds", attempt, err, wait)
             time.sleep(wait)
     raise AssertionError("unreachable")
 
 
 def val(row: dict[str, dict[str, str]], key: str) -> str | None:
+    """The value bound to ``key`` in a SPARQL result row, or None."""
     return row[key]["value"] if key in row else None
 
 
 def qid(uri: str) -> str:
+    """The Q-id at the end of a Wikidata entity URI."""
     return uri.rsplit("/", 1)[-1]
 
 
@@ -198,6 +205,10 @@ def collect(
 
 
 def main() -> None:
+    """Build the index country by country, then write it and its metadata."""
+    logging.basicConfig(
+        level=logging.INFO, format="%(levelname)s: %(message)s", stream=sys.stderr
+    )
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, default=Path("data/companies.full.json"))
     parser.add_argument("--cache-dir", type=Path, default=Path("data/.wikidata-cache"))
@@ -213,7 +224,7 @@ def main() -> None:
     wanted = {c.upper() for c in args.countries} if args.countries else None
     chosen = [t for t in everything if wanted is None or t[1] in wanted]
     names = {iso: name for _, iso, name in everything}
-    print(f"{len(chosen)} countries")
+    log.info("%d countries", len(chosen))
 
     country_rows: dict[str, list[dict]] = {}
     for n, (country_qid, iso, name) in enumerate(chosen, 1):
@@ -224,19 +235,17 @@ def main() -> None:
             try:
                 rows = fetch_listed(country_qid)
             except Exception as err:  # keep going; rerun fills the gap from cache
-                print(
-                    f"[{n}/{len(chosen)}] {iso} {name}: FAILED {err!r}", file=sys.stderr
-                )
+                log.error("[%d/%d] %s %s: FAILED %r", n, len(chosen), iso, name, err)
                 continue
             cache.write_text(json.dumps(rows), encoding="utf-8")
             time.sleep(PAUSE_SECONDS)
         country_rows[iso] = rows
-        print(f"[{n}/{len(chosen)}] {iso} {name}: {len(rows)} rows")
+        log.info("[%d/%d] %s %s: %d rows", n, len(chosen), iso, name, len(rows))
 
     companies = collect(
         country_rows, names, {iso: country_qid for country_qid, iso, _ in everything}
     )
-    print(f"{len(companies)} companies; fetching aliases")
+    log.info("%d companies; fetching aliases", len(companies))
 
     ids = sorted(companies)
     aliases: dict[str, list[str]] = {}
@@ -250,7 +259,7 @@ def main() -> None:
             cache.write_text(json.dumps(found, ensure_ascii=False), encoding="utf-8")
             time.sleep(PAUSE_SECONDS)
         aliases.update(found)
-        print(f"  aliases {min(start + ALIAS_BATCH, len(ids))}/{len(ids)}")
+        log.info("aliases %d/%d", min(start + ALIAS_BATCH, len(ids)), len(ids))
 
     for start in range(0, len(ids), ALIAS_BATCH):
         batch = ids[start : start + ALIAS_BATCH]
@@ -263,7 +272,7 @@ def main() -> None:
             time.sleep(PAUSE_SECONDS)
         for q, lei in leis.items():
             companies[q]["identifier"] = lei
-        print(f"  leis {min(start + ALIAS_BATCH, len(ids))}/{len(ids)}")
+        log.info("leis %d/%d", min(start + ALIAS_BATCH, len(ids)), len(ids))
 
     records = []
     for q in ids:
@@ -287,7 +296,7 @@ def main() -> None:
     args.out.with_suffix(".meta.json").write_text(
         json.dumps(meta, indent=2), encoding="utf-8"
     )
-    print(json.dumps(meta, indent=2))
+    sys.stdout.write(f"{json.dumps(meta, indent=2)}\n")
 
 
 if __name__ == "__main__":

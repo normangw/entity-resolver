@@ -1,3 +1,5 @@
+"""Tests for name normalization and the local alias-index resolver."""
+
 import json
 from pathlib import Path
 
@@ -9,21 +11,25 @@ INDEX = (
 
 
 def test_normalize_strips_suffixes_and_punctuation():
+    """Normalize strips suffixes and punctuation."""
     assert normalize("Wal-Mart Stores, Inc.") == "wal mart"
 
 
 def test_resolver_loads_index_and_matches():
+    """Resolver loads index and matches."""
     match = Resolver(INDEX).resolve("Apple Computer")
     assert match is not None
     assert match.entity.canonical_name == "Apple Inc."
 
 
 def test_normalize_unicode_and_accents():
+    """Normalize Unicode and accents."""
     assert normalize("Nestlé S.A.") == "nestle"
     assert normalize("ＡＰＰＬＥ Inc.") == "apple"  # full-width letters
 
 
 def test_normalize_symbols_articles_and_foreign_suffixes():
+    """Normalize symbols articles and foreign suffixes."""
     assert normalize("The Coca-Cola Company") == "coca cola"
     assert normalize("Johnson & Johnson") == "johnson and johnson"
     assert normalize("Siemens AG") == "siemens"
@@ -31,15 +37,18 @@ def test_normalize_symbols_articles_and_foreign_suffixes():
 
 
 def test_normalize_cjk_suffixes():
+    """Normalize CJK suffixes."""
     assert normalize("上海航空股份有限公司") == "上海航空"
     assert normalize("トヨタ株式会社") == "トヨタ"
 
 
 def test_normalize_keeps_name_when_stripping_would_empty_it():
+    """Normalize keeps name when stripping would empty it."""
     assert normalize("Group Inc.") == "group inc"
 
 
 def write_index(tmp_path: Path) -> Path:
+    """Write a small multilingual index into ``tmp_path``."""
     path = tmp_path / "index.json"
     path.write_text(
         json.dumps(
@@ -76,6 +85,7 @@ def write_index(tmp_path: Path) -> Path:
 
 
 def test_region_restricts_candidates(tmp_path):
+    """Region restricts candidates."""
     resolver = Resolver(write_index(tmp_path))
     us = resolver.resolve("Delta", region="us")
     assert us is not None
@@ -85,6 +95,7 @@ def test_region_restricts_candidates(tmp_path):
 
 
 def test_eu_region_includes_member_states(tmp_path):
+    """EU region includes member states."""
     resolver = Resolver(write_index(tmp_path))
     match = resolver.resolve("Siemens", region="eu")
     assert match is not None
@@ -92,12 +103,14 @@ def test_eu_region_includes_member_states(tmp_path):
 
 
 def test_bundled_index_has_countries():
+    """Bundled index has countries."""
     match = Resolver(INDEX).resolve("Shanghai Airlines", region="cn")
     assert match is not None
     assert match.entity.country == "CN"
 
 
 def test_candidates_are_distinct_companies_best_first(tmp_path):
+    """Candidates are distinct companies best first."""
     resolver = Resolver(write_index(tmp_path))
     found = resolver.candidates("Delta", min_score=0.5)
     assert [m.entity.wikidata_id for m in found] == ["Q1", "Q2"]  # one per company
@@ -132,12 +145,14 @@ def test_scorer_is_configurable(tmp_path):
 
 
 def _index(tmp_path: Path, records: list[dict]) -> Path:
+    """Write ``records`` as an index file in ``tmp_path``."""
     path = tmp_path / "idx.json"
     path.write_text(json.dumps(records), encoding="utf-8")
     return path
 
 
 def _rec(qid: str, name: str, aliases: list[str], parent: str | None = None) -> dict:
+    """One index record with the given id, name, aliases and parent."""
     return {
         "wikidata_id": qid,
         "canonical_name": name,
@@ -149,18 +164,21 @@ def _rec(qid: str, name: str, aliases: list[str], parent: str | None = None) -> 
 
 
 def test_short_names_must_match_exactly(tmp_path):
+    """Short names must match exactly."""
     resolver = Resolver(_index(tmp_path, [_rec("Q1", "Plexus", ["Plexus"])]))
     assert resolver.resolve("Lexus") is None  # 0.91 similar, a different company
     assert resolver.resolve("Plexus") is not None
 
 
 def test_generic_words_do_not_resolve(tmp_path):
+    """Generic words do not resolve."""
     resolver = Resolver(_index(tmp_path, [_rec("Q1", "Bank", ["Bank"])]))
     assert resolver.resolve("Bank") is None
     assert resolver.resolve("Inc.") is None
 
 
 def test_same_name_prefers_top_level_company_and_flags_ambiguity(tmp_path):
+    """Same-name prefers top-level company and flags ambiguity."""
     resolver = Resolver(
         _index(
             tmp_path,
@@ -177,18 +195,21 @@ def test_same_name_prefers_top_level_company_and_flags_ambiguity(tmp_path):
 
 
 def test_unique_match_is_not_ambiguous(tmp_path):
+    """Unique match is not ambiguous."""
     resolver = Resolver(_index(tmp_path, [_rec("Q1", "Walmart", ["Walmart"])]))
     match = resolver.resolve("Walmart")
     assert match is not None and not match.ambiguous
 
 
 def make_index(tmp_path: Path, records: list[dict]) -> Path:
+    """Write ``records`` as an index file in ``tmp_path``."""
     path = tmp_path / "index.json"
     path.write_text(json.dumps(records), encoding="utf-8")
     return path
 
 
 def rec(qid: str, name: str, aliases: list[str], parent: str | None = None) -> dict:
+    """One index record with the given id, name, aliases and parent."""
     return {
         "wikidata_id": qid,
         "canonical_name": name,
@@ -201,6 +222,7 @@ def rec(qid: str, name: str, aliases: list[str], parent: str | None = None) -> d
 
 def test_symbol_only_and_placeholder_input_is_unresolved(tmp_path):
     # Bitcoin's alias is a bare symbol that normalizes to nothing (#75).
+    """Symbol-only and placeholder input is unresolved."""
     resolver = Resolver(
         make_index(
             tmp_path,
@@ -217,6 +239,7 @@ def test_symbol_only_and_placeholder_input_is_unresolved(tmp_path):
 
 
 def test_same_name_ties_go_to_the_lowest_q_number(tmp_path):
+    """Same-name ties go to the lowest Q-number."""
     resolver = Resolver(
         make_index(
             tmp_path,
@@ -234,6 +257,7 @@ def test_same_name_ties_go_to_the_lowest_q_number(tmp_path):
 
 
 def test_a_top_level_company_still_beats_a_lower_q_subsidiary(tmp_path):
+    """A top-level company still beats a lower-Q subsidiary."""
     resolver = Resolver(
         make_index(
             tmp_path,
@@ -249,6 +273,7 @@ def test_a_top_level_company_still_beats_a_lower_q_subsidiary(tmp_path):
 
 
 def test_match_reports_the_alias_it_matched_on(tmp_path):
+    """Match reports the alias it matched on."""
     resolver = Resolver(
         make_index(tmp_path, [rec("Q1", "Meta Platforms", ["Facebook", "Meta"])])
     )
@@ -259,6 +284,7 @@ def test_match_reports_the_alias_it_matched_on(tmp_path):
 
 
 def test_variants_strip_vendor_numbers_cities_and_dba():
+    """Variants strip vendor numbers cities and d/b/a."""
     from entity_resolver.resolver import variants
 
     assert "Walmart" in variants("Walmart, Bentonville AR")
@@ -273,6 +299,7 @@ def test_variants_strip_vendor_numbers_cities_and_dba():
 
 
 def test_placeholders_are_generic_but_real_names_are_not():
+    """Placeholders are generic but real names are not."""
     from entity_resolver.resolver import is_generic
 
     for junk in ["N/A", "#N/A", "n.a.", "NaN", "T.B.D.", "Unknown"]:
@@ -282,6 +309,7 @@ def test_placeholders_are_generic_but_real_names_are_not():
 
 
 def test_split_companies_carry_a_review_note():
+    """Split companies carry a review note."""
     from entity_resolver.resolver import note_for
 
     assert "GE Vernova" in (note_for("General Electric") or "")
@@ -290,6 +318,7 @@ def test_split_companies_carry_a_review_note():
 
 def test_time_warner_no_longer_resolves_to_time_warner_cable(tmp_path):
     # Wikidata lists "Time Warner" as an alias of Time Warner Cable (#84).
+    """Time Warner no longer resolves to Time Warner Cable."""
     resolver = Resolver(
         make_index(
             tmp_path,
