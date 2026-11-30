@@ -254,6 +254,16 @@ class Metrics:
 
 metrics = Metrics()
 logger = logging.getLogger("entity_resolver.access")
+_errors = logging.getLogger("entity_resolver.errors")
+
+
+def _error_body(request_id: str) -> bytes:
+    """The JSON body of a 500: what happened, what to do, and the id to quote."""
+    detail = (
+        "Something went wrong on our side. Please try again; if it keeps "
+        f"happening, report request id {request_id}."
+    )
+    return json.dumps({"detail": detail, "request_id": request_id}).encode()
 
 
 class RequestMiddleware:
@@ -280,12 +290,15 @@ class RequestMiddleware:
         started = time.perf_counter()
         status = 500
 
+        started_response = False
+
         async def send_with_id(message: Message) -> None:
             """Forward a response with its request ID header."""
-            nonlocal status
+            nonlocal status, started_response
 
             if message["type"] == "http.response.start":
                 status = message["status"]
+                started_response = True
                 message.setdefault("headers", [])
                 message["headers"].append((b"x-request-id", rid.encode()))
 
@@ -293,6 +306,27 @@ class RequestMiddleware:
 
         try:
             await self.app(scope, receive, send_with_id)
+
+        except Exception:
+            # A bug, not a failure we planned for. Log the traceback, and give
+            # the caller a readable message with the request id to quote, never
+            # the traceback itself.
+            _errors.exception("Unhandled error")
+            if started_response:
+                raise  # too late to answer; the server closes the connection
+            body = _error_body(rid)
+            await send_with_id(
+                {
+                    "type": "http.response.start",
+                    "status": 500,
+                    "headers": [
+                        (b"content-type", b"application/json"),
+                        (b"cache-control", b"no-store"),
+                        (b"content-length", str(len(body)).encode()),
+                    ],
+                }
+            )
+            await send_with_id({"type": "http.response.body", "body": body})
 
         finally:
             try:

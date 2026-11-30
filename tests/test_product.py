@@ -523,6 +523,40 @@ def test_application_errors_keep_message_and_traceback(api, capsys):
     assert "RuntimeError: boom" in entry["exc"]
 
 
+def test_an_unexpected_error_gets_a_readable_500_with_the_request_id(
+    api, monkeypatch, capsys
+):
+    """A bug gives a message and an id to quote, never a traceback; the log has it."""
+
+    def broken(**_: Any) -> None:
+        """Stand in for a bug inside a route."""
+        raise RuntimeError("secret internals")
+
+    monkeypatch.setattr("entity_resolver.main.HealthResponse", broken)
+    capsys.readouterr()
+
+    response = api.get("/health", headers={"X-Request-ID": "trace-500-0001"})
+
+    assert response.status_code == 500
+    body = response.json()
+    assert body["request_id"] == "trace-500-0001"
+    assert "try again" in body["detail"] and "trace-500-0001" in body["detail"]
+    assert "secret internals" not in response.text
+    assert response.headers["x-request-id"] == "trace-500-0001"
+    assert response.headers["cache-control"] == "no-store"
+
+    records = [
+        json.loads(line)
+        for line in capsys.readouterr().err.splitlines()
+        if line.startswith("{")
+    ]
+    error = next(r for r in records if r.get("msg") == "Unhandled error")
+    assert error["request_id"] == "trace-500-0001"
+    assert "RuntimeError: secret internals" in error["exc"]
+    access = next(r for r in records if r.get("msg") == "request")
+    assert access["status"] == 500
+
+
 def test_metrics_render_is_prometheus_text():
     """Metrics render is Prometheus text."""
     m = Metrics()
