@@ -1,165 +1,123 @@
 # Final presentation script
 
-Speaker assignments are suggestions; reassign as the team prefers. Target: ~13–15 minutes at a relaxed pace.
+Group 4. Twelve slides, about 14 minutes plus Q&A. Each slide has two paragraphs: **Say** is what the speaker tells the audience; **Why** explains the reasoning, so the speaker can answer questions and adapt instead of reading.
+
+## Who does what
+
+| Who | Slides | Speaking time | Also responsible for |
+|---|---|---|---|
+| Yuhua Pang | 1–3 (title, problem, what it does) and 11 (lessons) | about 4 min | Opening and closing lines memorized; keeps time |
+| Norman Wang | 4–5 (architecture, baseline vs. improvements) | about 3 min | Instance up and the index loaded on the day; answers architecture and accuracy questions |
+| Ken Qin | 6–7 (what testers found, what we changed) and 12 (live demo) | about 3 min + 2 min demo | Demo browser open on “model ready”; backup curl answer ready; runs the Q&A handoffs |
+| Hongjin Zeng | 8–10 (ship and roll back, secure and observable, a real failure) | about 4 min | Grafana tunnel open in case someone asks to see the dashboard |
+
+Before the day: one full dry run together in the room, slow pace, hard parts first (slides 4–5 and 9).
 
 
-## Slide 1 — Ten spellings, one company.
 
-[Suggested speaker: Yuhua — opening. Memorize these first two sentences.]
-Raise your hand if you’ve ever tried to join two datasets on a company name. Here’s why that hurts: Wal-Mart Stores Inc., Walmart, 沃尔玛 and WMT are the same company, but to a computer they are four different strings.
-We’re Group 4 — Yuhua, Ken, Norman and Hongjin — and we built Entity Resolver: a service that takes a messy company name, or a whole spreadsheet column of them, and returns one stable answer per company.
-It is running right now on our Jetstream2 instance at the address on the screen, over HTTPS, release v0.2.0. In the next few minutes we’ll show you who it’s for, how it works, how we measured it, what our testers broke, and what we learned running it for real.
-(Pause, then advance.)
+## Slide 1: Entity Resolver: one company, one answer
 
+*(Yuhua, about 30 seconds)*
 
-## Slide 2 — A join on raw company names silently splits one supplier into many.
+**Say:** Raise your hand if you’ve ever tried to join two datasets on a company name. Wal-Mart Stores Inc., Walmart, 沃尔玛 and WMT are the same company, but to a computer they are four different strings. We’re Group 4 — Yuhua, Ken, Norman and Hongjin — and we built Entity Resolver: one company, one answer. It’s running right now on our Jetstream2 instance at the address on the screen, over HTTPS. We’ll show you the problem, how the system works, what our testers broke, how we ship and run it, and then you’ll see it live.
 
-[Yuhua]
-Our user is an analyst who joins vendor, contract or news data. The same company shows up written ten different ways — with and without “Inc.”, in capitals, in Chinese.
-If you join on the raw text, one supplier silently becomes many rows. If you join with a loose fuzzy match, the opposite happens: different companies silently merge into one.
-What the analyst actually needs is on the right: one stable answer — the English canonical name, the Wikidata id they can join on, the parent company and the headquarters. And they need it for a single name, or for a whole column of a spreadsheet at once.
-Under the hood we match against a local index of about 14,000 listed companies with multilingual aliases, built from Wikidata, and we ask Wikidata live for brands and subsidiaries the index doesn’t know.
+**Why:** The lecture says to start strong with a question and a concrete example rather than an outline, and to memorize the first sentence so nerves don’t get in the way. The four spellings on the slide make the problem obvious in five seconds, before any technical words. The last sentence is a short “tell them what you’ll tell them”, which helps the audience follow a four-speaker talk, and saying the live address up front shows the grader that the app is running on the instance, which the rubric requires on presentation day.
 
 
-## Slide 3 — A confident wrong answer is worse than “I don’t know.”
+## Slide 2: A join on raw company names splits one supplier into many.
 
-[Yuhua]
-If you remember one sentence from our talk, make it this one: for our user, a confident wrong answer is worse than “I don’t know.”
-Think about it from the analyst’s side. If we return the wrong company with 100% confidence, it looks verified, nobody checks it, and it goes straight into their join. A blank, on the other hand, gets noticed and fixed.
-So the service is designed to always say how sure it is. It either resolves the name; resolves it but flags it as needs_review — for example when two companies share a name; says unresolved when it really doesn’t know; or, when Wikidata is down, returns a 503 with a Retry-After header instead of guessing.
-This one principle drove almost every trade-off you’ll see in the rest of the talk.
+*(Yuhua, about 1 minute)*
 
+**Say:** Our user is an analyst who joins vendor, contract or news data. The same company shows up written many ways. If you join on the raw text, one supplier silently becomes many rows. If you use a loose fuzzy match, the opposite happens: different companies silently merge into one. So here is the principle behind almost every decision we made: a confident wrong match is the worst outcome. A wrong company at 100% looks verified, nobody checks it, and it goes straight into the join. A blank gets noticed and fixed. Keep that in mind — you’ll hear it again.
 
-## Slide 4 — Four questions, one story.
-
-[Yuhua]
-Here’s where we’re going. We’ll answer four questions.
-First: does it work? We’ll show you live, and then walk through the architecture.
-Second: how do we know it gives the right answers? We’ll show our baseline, what we changed, and — honestly — what our Homework 3 testers broke.
-Third: can we ship it and keep it running? One-command deploys and rollbacks, what happens when Wikidata fails, and a real postmortem from something that broke.
-And fourth: what would we tell the next team who builds something like this?
-Let’s start with the demo. (Hand over to the demo driver.)
+**Why:** The rubric’s first presentation point is “Start with your user and their problem.” Naming a real person with a real task makes the audience care before we show any architecture. Stating the principle early gives the whole talk one thread, and the lecture notes that audiences remember stories and the beginning of a talk best. Every later trade-off — the scorer choice, the tester fixes, the 503s — then sounds like a consistent decision rather than a list of features.
 
 
-## Slide 5 — Three names and one spreadsheet, live over HTTPS.
+## Slide 3: A name or a spreadsheet in; a stable company record out.
 
-[Suggested demo driver: Ken. Switch to the browser; the page should already be open and showing “model ready”.]
-Let’s see it live. This is our web page, served by the same FastAPI app, behind HTTPS. The badge in the corner says “model ready” — that’s our readiness check telling us the alias index has loaded.
-First, a messy variant: “Wal-Mart Stores Inc.” — it comes back as Walmart, with Wikidata id Q483551, from our local index, confidence 1.0.
-Second, a different language: 上海航空, with language set to Chinese. We still get one English canonical name — Shanghai Airlines — so the join key doesn’t change with the language.
-Third, a brand that isn’t a listed company: YouTube. It’s not in our index, so the service asks Wikidata live and returns the parent: Google.
-Finally, the analyst’s real workflow: upload a spreadsheet, pick the name column, watch the progress bar, and download the file with the answers appended as new columns.
-(If the network fails: “Here’s the answer the live instance gave on November 27th” — show the README example.)
-Now let’s look at what made that happen. (Hand over to Norman.)
+*(Yuhua, about 1 minute)*
+
+**Say:** Here’s what the service does. You give it one messy name, or upload a spreadsheet and pick the column, and for each company you get back one record: the English canonical name, the Wikidata id to join on, the parent and the headquarters. Wal-Mart Stores Inc. becomes Walmart, Q483551, Bentonville. And every answer says how sure it is: resolved, needs_review when there’s a tie or a close call, unresolved when it honestly doesn’t know, and a 503 — or a “retry” row in a spreadsheet — when Wikidata is down, instead of a guess. Norman will show you how it works underneath.
+
+**Why:** Before the architecture, the audience needs to know what goes in and what comes out; otherwise the boxes on the next slide mean nothing. The four answer types turn our principle into something concrete the user sees. The README’s demo section shows the same Walmart record, so the grader can check the claim against the repository. The last line is a clean hand-off: the lecture warns that if a team’s first time presenting together is showtime, it has already lost, and named hand-offs make transitions feel rehearsed.
 
 
-## Slide 6 — Only one door is open: Caddy, on ports 80 and 443.
+## Slide 4: Only one door is open: Caddy, on ports 80 and 443.
 
-[Suggested speaker: Norman]
-Here’s the system we actually built — not the one we proposed.
-Everything runs on one Jetstream2 instance under Docker Compose. From the internet there is exactly one way in: Caddy, our reverse proxy, on ports 80 and 443. Caddy gets the Let’s Encrypt certificate, redirects HTTP to HTTPS, caps request sizes, and hides the /metrics endpoint from the outside.
-Behind it is one FastAPI process. Its “model” is RapidFuzz fuzzy matching over an alias index of 14,127 listed companies. Scoring a name takes about 1.3 milliseconds, so we run it as a library inside the API rather than as a separate model server — a network hop would cost more than the model itself. Its port is not published.
-State lives in Docker volumes: the alias index, uploads, and certificates. Prometheus and Grafana run on the internal network; Grafana only listens on loopback, so we reach it through an SSH tunnel.
-On the right are the outside services: Wikidata, which we call for names the index doesn’t know, and GitHub Actions plus the GitHub Container Registry, which build and store our images.
-The full process, execution, state and technical views are in docs/architecture.md.
+*(Norman, about 1.5 minutes)*
+
+**Say:** Here’s the system we actually built. Everything runs on one Jetstream2 instance under Docker Compose. From the internet there is one way in: Caddy, our reverse proxy, on ports 80 and 443. It handles HTTPS, caps request sizes and hides /metrics. Behind it, one FastAPI process matches names with RapidFuzz against the aliases of 14,127 listed companies. That takes about 1.3 milliseconds, so the matcher runs inside the API — a separate model server would cost more in network time than the model itself. When a name isn’t in our index, like YouTube, we ask the Wikidata API, and every call there has a time limit we chose: 5 seconds per call and 15 seconds per lookup, with retries and a circuit breaker. An optional GLEIF tiebreak is off by default. Prometheus and Grafana run internally, and GitHub Actions builds the image that deploy.sh puts on the instance.
+
+**Why:** The rubric asks us to walk through the architecture diagram “keeping the technical detail at the level your audience needs: enough to understand your choices without going deep into a rabbit hole.” So the slide has one diagram, and the script explains choices — why one door, why the model lives in the API, why Wikidata calls have limits — rather than listing every component. The 1.3 ms figure is from docs/discussion.md and the time limits from docs/time-limits.md; if someone asks for more, point them to docs/architecture.md instead of going deeper on stage.
 
 
-## Slide 7 — Local matching takes 1.3 ms. Wikidata is the slow, fallible part, so every wait has a limit.
+## Slide 5: We gave up about 5% recall, mostly typos, for far fewer confident errors.
 
-[Norman]
-Let’s follow one name through the service.
-Step one, we normalize it: accents, case, legal suffixes like “Inc.” or “GmbH”. Junk and placeholders — “N/A”, “TBD”, an emoji — stop right here as unresolved.
-Step two, we score it against the local index with RapidFuzz, accepting only a score of 0.90 or more, with an optional region filter and a tie-break when two companies share a name.
-Only if nothing local matches do we go to step three: Wikidata. That is the slow, fallible part, because it’s someone else’s service. So every wait there has a time limit we chose and can justify: 5 seconds per call, because a normal call is under 2; a 15-second deadline for the whole lookup including retries with exponential backoff and jitter; and a circuit breaker that, after five failures in a row, fails fast for 30 seconds instead of making every user wait.
-All eighteen time limits in the system, and why each has its value, are documented in docs/time-limits.md.
-Now — how do we know the answers are right? (Hand over.)
+*(Norman, about 1.5 minutes)*
+
+**Say:** How do we know the answers are right? We built a labeled set of 176 queries: messy variants, typos, suffixes, other languages, and names that must stay unresolved. Our baseline, exact match, was 79.9% accurate — safe, but it misses every typo. Our first improvement, WRatio, looked better at 95.8%. But look at the right-hand group: it left only 9.4% of unlisted names unresolved. It matched almost everything to something — “instagram” came back as Norfolk Southern Railway. So we chose plain ratio at 0.90. Wrong answers fell from 4.2% to 0.7%, and every unlisted name stays unresolved. The price is about 5% of true matches, mostly typos, which now come back unresolved instead of matched. Then we gave it to real users — Ken?
+
+**Why:** The rubric asks us to “discuss your baseline, your improvements, and how you measured success.” This slide does all three, and the lecture says a chart should answer a single question — here, “which scorer makes fewer confident mistakes?” The instagram example makes a percentage memorable. Saying the cost out loud (about 5% recall) shows critical thinking: the grader wants to see that we chose a trade-off on purpose. Every number is in eval/README.md, so the professor can reproduce it.
 
 
-## Slide 8 — We gave up 1.4 points of accuracy to make wrong answers six times rarer.
+## Slide 6: Testers found, in an afternoon, wrong answers our evaluation never tried.
 
-[Suggested speaker: Ken]
-To measure success we built a labeled evaluation set: messy variants, typos, legal suffixes, multilingual aliases, ambiguous names with a region, and private companies and gibberish that must stay unresolved.
-Our baseline was exact match on the normalized name: 79.9% accurate, very few wrong answers, but it misses anything with a typo or a variant.
-Our first improvement, RapidFuzz’s WRatio scorer, looked like the winner: 95.8% accuracy. But look at the last column. It left only 9.4% of unlisted names unresolved — almost everything matched something. “instagram” resolved to Norfolk Southern Railway. That’s exactly the confident wrong answer we said is the worst outcome.
-So we switched to plain ratio at a 0.90 threshold. We gave up 1.4 points of accuracy, and in exchange wrong answers dropped from 4.2% to 0.7% — six times rarer — and every unlisted name now stays unresolved.
-The cost we accepted is that about 4.9% of true matches, mostly typos, are missed. But they come back as “unresolved”, which an analyst notices, not as a wrong company, which they don’t.
+*(Ken, about 1.5 minutes)*
 
+**Say:** Then our Homework 3 testers used it — and in one afternoon they found wrong answers our evaluation had never tried, because it never used the inputs real people type. Four kinds stood out, all the same failure: confident wrong answers. Same-name companies: “Tesco PLC” and “Meta” returned a different company with the same name at 100%. Junk input: an emoji became Bitcoin, the letter T became AT&T, and N/A became an electrical substation. Non-companies: “Georgetown University” came back as Georgetown University Press. And silent failures: a spreadsheet showed a green “Done” when most rows were never looked up. In total our testers filed 55 issues; every one has a response, and 34 led to a fix, fully or in part.
 
-## Slide 9 — Testers found, in an afternoon, wrong answers our evaluation never tried.
-
-[Ken]
-Then we handed the service to real users in Homework 3 — and within an afternoon they found dozens of wrong answers that our 0.7% error rate said shouldn’t exist. Our evaluation was honest; it just never tried the inputs real people type.
-Four findings stand out, and they’re all the same failure: confident wrong answers.
-Same-name companies: “Tesco PLC” and “Meta” returned a different company with the same name at 100%. Now ties go to the top-level company and are flagged needs_review.
-Junk: an emoji resolved to Bitcoin, the letter “T” to AT&T, and when we re-checked our own fix, “N/A” resolved to an electrical substation. Placeholders now stay unresolved, and short names must match exactly.
-Non-companies: “Georgetown University” — yes, our own school — resolved to Georgetown University Press. We now skip non-company classes and don’t let a related entity stand in for one.
-And a silent failure: a spreadsheet job showed a green “Done” when most rows had never been looked up. Those rows are now marked “retry”, and a re-run only redoes them.
-In total our testers filed 55 issues, and every single one has a response — a fix linked to a pull request, an answer, or a documented decision not to fix. I owned that tracking issue, number 104.
+**Why:** The rubric asks us to “share a few findings from your Homework 3 testers and what you did about each.” Choosing four findings, not all 55, follows the lecture’s advice not to overload slides; the full list is in docs/tester-responses.md. The Georgetown example usually gets a laugh, which keeps attention in the middle of the talk, where the lecture says memory is weakest. Admitting our own evaluation missed these shows honesty, and saying “34 led to a fix, fully or in part” matches the wording in our discussion.pdf exactly.
 
 
-## Slide 10 — Their inputs became permanent test categories.
+## Slide 7: We fixed the confident wrong answers, then made them permanent tests.
 
-[Ken]
-The real lesson from the testers wasn’t any single bug — it was that our test set had blind spots. So we added their inputs to the evaluation as permanent categories: junk placeholders, same-name companies, and non-companies. That way those regressions are measured on every run, forever.
-And we started scoring the real service path — sending each query through POST /resolve itself, so every guard we built is included.
-Across all 209 queries: 94.8% accurate, only 0.6% wrong, and 98.1% of names that should not match are correctly left unresolved.
-The hardest category is non-companies with live Wikidata, because Wikidata has an entry for everything. That went from 1 out of 10 left unresolved to 7 out of 10 after our last round of fixes. It’s not perfect, and we’d rather tell you that than round it up.
-Next — getting this onto a server and keeping it there. (Hand over to Norman.)
+*(Ken, about 1.5 minutes)*
 
+**Say:** Here’s what we changed. Junk stays unresolved: placeholders, symbols and single letters never match, and short names must match exactly. When companies share a name, the top-level company wins and the answer is flagged needs_review. In spreadsheets, rows we couldn’t look up are marked “retry”, and a re-run redoes only those rows. But the bigger fix was to our tests: we added the testers’ inputs to our evaluation as permanent categories, and we now score the real /resolve path with every guard switched on. Across 209 queries, that’s 94.8% accurate, 0.6% wrong, and 98.1% of the names that shouldn’t match correctly left unresolved. Now, how do we ship this and keep it running? Hongjin.
 
-## Slide 11 — We ship — and roll back — with one command.
-
-[Suggested speaker: Norman]
-Shipping is scripted end to end.
-Every push and pull request runs CI: a frozen uv install, ruff, mypy, our 290 tests, the gitleaks secret scanner, and an image build that is smoke-tested against fixed answers before we trust it.
-Commits on main are published to the GitHub Container Registry under their commit SHA, and pushing a v-tag — like v0.2.0 — marks that image as the release. The version lives in one place, pyproject.toml, and the CHANGELOG says what changed for users.
-On the instance, one command deploys: deploy.sh 0.2.0 pulls the release, records its digest, starts it, waits for health, runs a fixed set of known answers, and writes a line to the deploy log. Rolling back is the same script with --previous.
-That known-answer check is the important part: if a release starts answering wrongly — say, Walmart stops being Walmart — the deploy fails, even though every status code is still 200.
-Every routine task — fresh install, deploy, rollback, backup, restore, reboot — has exact commands and expected output in our runbook. (Hand over to Hongjin.)
+**Why:** This slide completes the “what you did about each” part of the rubric and closes the loop with the baseline slide: the same kind of measurement, now including real user inputs. The big numbers are the evidence that the fixes worked, and the lecture prefers a few large figures over a dense table. The 209-query results are from eval/README.md and the discussion. Use “we” throughout — the lecture says success is “we”, never “I”.
 
 
-## Slide 12 — When something breaks, the service says so.
+## Slide 8: We ship — and roll back — with one command.
 
-[Suggested speaker: Hongjin]
-A production service is judged by what happens when things break, so we tested that on purpose.
-Our riskiest dependency is Wikidata. When it’s down or throttling us, local answers keep working; lookups get a 503 with a Retry-After header instead of hanging; and in a spreadsheet the affected rows are marked “retry”. Retries use exponential backoff with jitter, and the browser has its own time limits, so no page ever looks stuck.
-We also rebooted the instance with sudo reboot. Everything came back on its own, and the known-answer check over HTTPS ran with a median of 134 milliseconds and a 95th percentile of 226.
-To see all this, we write structured JSON logs with Loguru. Every line from one request shares a request id, which we also return in a response header, so a user’s bug report can be matched to our logs. We never log the user’s text. Prometheus scrapes our /metrics endpoint and Grafana shows request rates, errors, latency, resolution outcomes and Wikidata call time.
-Our service level objective: at least 95% of POST /resolve requests finish within one second over 30 days. We plot it next to the error rate, because a fast error would otherwise count as a success.
+*(Hongjin, about 1 minute)*
 
+**Say:** Shipping is scripted end to end. Every push and pull request runs CI: lint, type checks, 294 tests, a secret scan, and an image build that’s smoke-tested before we trust it. Each commit on main is published to the GitHub Container Registry, and a version tag like v0.2.0 marks the release. On the instance, one command deploys: deploy.sh 0.2.0 pulls the release, records its digest, starts it, checks health, runs a fixed set of known answers and writes a line to a log. Rolling back is the same script with --previous; in our drill it took 22 seconds. The known-answer check is the key part: if Walmart ever stops being Walmart, the deploy fails — even when every status code is 200.
 
-## Slide 13 — Running the runbook found a bug that 290 tests had missed.
-
-[Suggested speaker: Ken — or whoever ran the drill]
-Here’s something that actually broke.
-Our old instance’s 20-gigabyte disk hit 95%, so we did a real fresh install on a new instance, following our own runbook. Restoring the alias index failed with “Permission denied”.
-The cause was one missing line. When Docker creates a brand-new named volume, it copies ownership from the image. Our Dockerfile created the uploads folder for the non-root app user, but not /data/index. So the new volume was owned by root, and our non-root user couldn’t write to it. It never showed up before because the old volume and every CI run either already existed or never wrote there. Our first workaround — chown as root — also failed, and for a good reason: our compose file drops all Linux capabilities. That was our hardening working.
-We fixed it in the image that afternoon, in pull request 126, and CI now tests that the app user can write to a fresh volume.
-What went well: users saw nothing, because the old instance kept serving until the new one passed every check. The api refused to start on the tiny seed index instead of quietly serving bad answers. And the index backup already lived off the instance — so this incident doubled as our restore drill.
+**Why:** The rubric’s summary says the team must be able to “ship and roll back with one command,” and asks us to discuss deployment lessons. One command and one number — 22 seconds, from the drill recorded in docs/runbook.md — are easier to remember than a pipeline diagram. The known-answer check is worth stressing because it connects deployment back to our principle about wrong answers. 294 is the current test count on main; if anyone asks, the older 290 in discussion.pdf was the count before the last pull request.
 
 
-## Slide 14 — Open to strangers, run only by us.
+## Slide 9: Strangers can use it, only we can run it, and we can see it working.
 
-[Hongjin]
-Two quick points on security and scale.
-The service is public — any stranger can resolve a name — but only we can run it. Routes that aren’t for everyone check who is calling: the batch endpoint and /metrics need an API key and answer 401 without it, and each user can only see their own upload jobs; anyone else gets a 404. Expensive routes are rate-limited with a 429 and a Retry-After header, and uploads have size, row and type limits, each with its own clear status code. Secrets stay out of the repository, the image and the logs; we run gitleaks over our history; and every dependency, base image and GitHub Action is pinned. We also discussed the prompt-injection risk as a team: our application has no language model, so untrusted text in an upload has no way to make anything send data out.
-On scale — we didn’t build Kubernetes, but we asked: what would break with two copies behind one address? Upload jobs live in one process’s memory, so the other copy would answer 404. Rate limits would double, and each copy would have its own cache and circuit breaker. The fix is to move that state out: Redis for the small counters, cache and breaker; a shared store for job state and files; and then the API can run as a Kubernetes Deployment.
+*(Hongjin, about 1.5 minutes)*
 
+**Say:** The service is public — anyone can resolve a name — but only we can run it. It’s HTTPS only, and from outside only ports 80 and 443 answer. Routes that aren’t for everyone check who is calling: batch and /metrics answer 401 without our key, and each user sees only their own uploads. Expensive routes are rate-limited with a 429 and a Retry-After, and uploads have size and row limits. To see what’s happening, every log line and every error carries a request id, so a user’s report can be matched to our logs, and we never log the user’s text. Prometheus and Grafana show requests, errors and latency. Our objective: at least 95% of POST /resolve requests finish under one second over 30 days — shown next to the error rate, because a fast error would otherwise look like a success.
 
-## Slide 15 — Three lessons we learned the hard way.
-
-[Suggested speaker: Yuhua — closing section]
-If we had to boil the semester down to three lessons, they’d be these.
-One: say “I don’t know.” Every accuracy decision we made traded a little recall for fewer confident errors — ratio over WRatio, unresolved over a weak match, needs_review on ties, and a 503 when Wikidata is down instead of a stale or partial answer.
-Two: test the inputs users actually type. Our evaluation said 0.7% wrong, and our testers still found dozens of wrong answers in an afternoon. The fix wasn’t just patching bugs; it was adding their inputs to our evaluation so they’re measured forever.
-Three: run the procedures, not just the tests. 290 tests and a green CI didn’t catch the volume-ownership bug. Actually doing a fresh install, a restore, a rollback and a reboot did.
-(A fourth, if time allows: know your dependency — four deploys in a minute made Wikidata throttle us, so we now space deploys out and read a WARN before calling it a regression.)
+**Why:** The rubric expects HTTPS, protected routes, rate limits, structured logs with a request id, metrics with Grafana, and one service level objective. Four short tiles cover all of them in one slide, so the grader can tick them off without us reading a checklist aloud. The SLO sentence shows we thought about what “good” means, not just that dashboards exist. If asked about Kubernetes: two copies would break in-memory state — uploads, rate limits, cache, circuit breaker — and we’d move it to Redis and shared storage (docs/scaling.md). The application uses no language model, so untrusted uploads can’t make it send data out.
 
 
-## Slide 16 — One stable answer per company — or an honest “not sure.”
+## Slide 10: Running the runbook found a bug our whole test suite had missed.
 
-[Yuhua — memorize this closing.]
-So, to tell you what we told you: our analyst had one company written ten ways. Entity Resolver turns those into one stable answer — the Wikidata id they can join on — and when it isn’t sure, it says so honestly instead of guessing.
-It runs live on Jetstream2 over HTTPS, we can ship it and roll it back with one command, and it keeps working, or says clearly what went wrong, when Wikidata doesn’t.
-Thank you. We’d be happy to take your questions.
-(Q&A tips: if you don’t know, say so — don’t equivocate. Likely questions: Why not an LLM or embeddings? — fuzzy matching takes 1.3 ms, is explainable, and the hard part was saying “no,” not recall. Why Wikidata? — free, multilingual, has parents and HQs. What about typos you miss? — 4.9% come back unresolved by design; a GLEIF tiebreak exists behind a setting.)
+*(Hongjin, about 1.5 minutes)*
+
+**Say:** Here’s something that actually broke. Our old instance’s disk hit 95%, so we did a real fresh install on a new one, following our runbook. Restoring the company index failed with “Permission denied.” The cause was one missing line: a brand-new Docker volume takes its owner from the image, and our Dockerfile never created the index folder, so the volume belonged to root and our non-root app couldn’t write to it. None of our tests touched that path. We fixed it the same day in pull request 126, and CI now checks it. What went well: users saw nothing, because the old instance kept serving until the new one passed every check; the app refused to start on the small seed index instead of serving bad answers; and our backup lived off the instance, so this doubled as our restore drill. Yuhua will close.
+
+**Why:** The rubric asks for a postmortem of “something that actually broke” — what users saw, how we found out, why it happened, what went well and what we changed. This script follows that order, taken from docs/postmortem-fresh-install.md. A real failure told calmly is more convincing than claiming nothing went wrong, and the lecture says it is fine to admit mistakes. It also proves the point of the next slide: rehearsing the procedures finds bugs that tests miss.
+
+
+## Slide 11: Four things we’d tell the next team.
+
+*(Yuhua, about 1 minute)*
+
+**Say:** If we boil the semester down, here’s what we’d tell the next team. One: say “I don’t know.” Every accuracy decision traded a little recall for fewer confident errors. Two: test what users type — our own set said 0.7% wrong, and our testers found dozens of mistakes in an afternoon. Three: rehearse the procedures, not just the tests — a real install, restore, rollback and reboot found what our tests did not. Four: know your dependency — when we ran four deploys in a minute, Wikidata throttled us, so we space deploys out and read a warning before calling it a bug. So: one company, one answer — or an honest “not sure.” Ken will show it to you live.
+
+**Why:** The rubric’s last point asks for a story about decision-making “from selecting a problem … to the lessons learned along the way.” Each lesson points back to an earlier slide (scorer, testers, postmortem, deploys), so this is the “tell them what you told them” the lecture recommends. Yuhua opened the talk and now closes it, which makes the talk feel like one story, and the lecture says to memorize the last line. The final sentence repeats the title so the audience leaves with one idea.
+
+
+## Slide 12: Try it with us.
+
+*(Ken drives the demo, about 2 minutes, then everyone takes questions)*
+
+**Say:** This is our page, served over HTTPS; the badge says “model ready”. First, Wal-Mart Stores Inc. — Walmart, Q483551. Second, 上海航空 in Chinese — we still get one English name, Shanghai Airlines. Third, YouTube: it isn’t in our index, so the service asks Wikidata live and returns its parent, Google. Fourth, the real workflow: upload a spreadsheet, pick the column, watch the progress bar, and download it with the answers added. Thank you — we’d be happy to take your questions.
+
+**Why:** The rubric requires the app to be running on the instance on the final lecture day “so that you can deliver a live demo,” and the professor must be able to reproduce what we show — these four inputs are the same ones in the README. Ending with the demo means the audience’s last memory is the working product. Open the page before the talk; if the network fails, show the recorded curl answer from the README instead of improvising. In Q&A, whoever presented a topic answers it, and the lecture is clear: “I don’t know” is fine, equivocating is not. Likely questions: why not an LLM (fuzzy matching is fast and explainable, and the hard part was saying no), why Wikidata (free, multilingual, has parents), and what about missed typos (they come back unresolved on purpose).
