@@ -71,6 +71,16 @@
 		header Content-Type application/json
 		respond `{"detail":"This file is too big. The limit is 10 MB and 5,000 rows. Save it as CSV or split it."}` 413
 	}
+
+	# Caddy answers these itself only when it cannot reach the app (it is down,
+	# restarting during a deploy, or too slow). The app's own 503s pass through
+	# untouched with their own message.
+	handle_errors 502 503 504 {
+		header Content-Type application/json
+		header Cache-Control no-store
+		header Retry-After 30
+		respond `{"detail":"The service is restarting or unavailable. Please try again in a minute."}` {err.status_code}
+	}
 }
 
 {$SITE_ADDRESS::80} {

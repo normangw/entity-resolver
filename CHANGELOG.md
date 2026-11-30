@@ -9,7 +9,13 @@ third.
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+- An unexpected error is a `500` with a JSON `detail` saying to try again and the
+  `request_id` to report, instead of a bare "Internal Server Error". The traceback
+  goes to the log under the same request id, never to the caller.
+- When Caddy cannot reach the app (down, restarting during a deploy, or too slow)
+  its `502`, `503` or `504` carries a JSON `detail` and `Retry-After: 30`, instead
+  of an empty body. CI checks this against the pinned Caddy image.
 
 ## v0.2.0 (2026-11-27)
 
