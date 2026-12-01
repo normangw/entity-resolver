@@ -1,6 +1,6 @@
 # Final presentation script
 
-Group 4. Twelve slides (the team's Canva design), about 12 minutes plus Q&A.
+Group 4. Twelve slides (the team's Canva design; slides 6, 7 and 12 expanded with more detail), about 12 minutes plus Q&A.
 
 Every slide has two paragraphs. **Say** is what the speaker tells the audience, in “we” language. **Why** explains why it is said that way, tied to a rubric point or a tip from the effective-presentations lecture, and names the repository document behind each number, so the speaker can answer questions instead of reading.
 
@@ -15,6 +15,7 @@ Every slide has two paragraphs. **Say** is what the speaker tells the audience, 
 
 
 Before the day: one full dry run together in the room, slow pace, hard parts first (slides 4–5 and 9), with the demo run on the live site.
+
 
 
 ## Slide 1: Entity Resolver: one company, one answer
@@ -68,16 +69,16 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Say:** Then we handed the service to our Homework 3 testers — and in one afternoon they found wrong answers that our own evaluation had never tried. They fell into four groups, and all four are the same failure: a confident wrong answer. One, same-name companies: “Tesco PLC” and “Meta” came back as a different company with the same name, at 100%. Two, junk input: an emoji became Bitcoin, the letter “T” became AT&T, and “N/A” became an electrical substation. Three, non-companies: “Georgetown University” — our own school — came back as Georgetown University Press. Four, silent partial spreadsheets: a job showed a green “Done” when most rows had never been looked up. In total our testers filed 55 issues. We answered every one — with a fix, an explanation, or a documented decision not to fix — and 34 led to a fix.
 
-**Why:** The rubric asks us to “share a few findings from your Homework 3 testers and what you did about each.” The slide shows only four labels, so the examples must be spoken — they are what the audience will remember, and the Georgetown one usually gets a laugh in the middle of the talk, where the lecture says attention drops. Say “we answered,” not “I answered”: the lecture says success is “we.” The issue numbers are #33, #75/#85, #78 and #76; all 55 responses are in docs/tester-responses.md, tracked in issue #104, and “34 led to a fix” matches section 4 of docs/discussion.md.
+**Why:** The rubric asks us to “share a few findings from your Homework 3 testers and what you did about each.” The slide now shows each tester’s input next to the wrong answer we gave, so the audience can read along; point at each box as you say it rather than reading it word for word. The examples are what the audience will remember, and the Georgetown one usually gets a laugh in the middle of the talk, where the lecture says attention drops. Say “we answered,” not “I answered”: the lecture says success is “we.” The issue numbers are #33, #75/#85, #78 and #76; all 55 responses are in docs/tester-responses.md, tracked in issue #104, and “34 led to a fix” matches section 4 of docs/discussion.md.
 
 
 ## Slide 7: What we changed
 
 *Ken, about 1.5 minutes*
 
-**Say:** Here’s what we changed. Junk stays unresolved: placeholders like N/A, symbols and single letters never match, and short names must match exactly. Ties are flagged for review: when companies share a name, the top-level company wins and the answer says needs_review. Failed rows are marked retry: a spreadsheet never says “Done” for rows it couldn’t look up, and a re-run redoes only those rows. But the bigger fix was to our tests. We added the testers’ inputs to our evaluation as permanent categories — junk, same-name and non-companies — and we now score the real /resolve path with every guard on. Across 209 queries: 94.8% accurate, 0.6% wrong, and 98.1% of the names that shouldn’t match correctly left unresolved. Now, how do we ship this and keep it running? Hongjin.
+**Say:** Here’s what we changed, one fix for each finding. Junk stays unresolved: placeholders like N/A, symbols and single letters never match, and short names must match exactly. Ties are flagged for review: when companies share a name, the top-level company wins and the answer says needs_review — so “Tesco PLC” now gives Tesco, flagged. Non-companies are skipped: universities, cities and international bodies aren’t companies, so “Georgetown University” now stays unresolved. And failed rows are marked retry: a spreadsheet never says “Done” for rows it couldn’t look up, and a re-run redoes only those rows. Then we added the testers’ inputs to our evaluation as permanent categories. Across 209 queries through the real /resolve path: 94.8% accurate, 0.6% wrong, and 98.1% of names that shouldn’t match correctly left unresolved. Now, how do we ship this and keep it running? Hongjin.
 
-**Why:** This slide finishes the “what you did about each” part of the rubric and closes the loop with Norman’s baseline slide: the same kind of measurement, now including real users’ inputs. Each line on the slide answers one of the four findings, so walk through them in the same order. The 209-query figures are from the “Service path” section of eval/README.md and section 3 of docs/discussion.md. The fixes are in PRs #67, #68, #95, #122 and #124 if anyone asks where.
+**Why:** This slide finishes the “what you did about each” part of the rubric and closes the loop with Norman’s baseline slide: the same kind of measurement, now including real users’ inputs. Each row of the table answers one of the four findings on the previous slide, in the same order, and the right-hand column shows the tester’s own input now — so the audience can see the before and after without us reading the table aloud. The pull request numbers are on the slide for the grader; the 209-query figures are from the “Service path” section of eval/README.md and section 3 of docs/discussion.md.
 
 
 ## Slide 8: Ship and roll back with one command
