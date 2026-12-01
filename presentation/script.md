@@ -1,6 +1,6 @@
 # Final presentation script
 
-Group 4. Twelve slides (the team's Canva design; slides 6, 7 and 12 expanded with more detail), about 12 minutes plus Q&A.
+Group 4. Twelve slides (the team's Canva design; slides 6, 7 and 12 are editable PowerPoint slides with more detail than the Canva version), about 12 minutes plus Q&A.
 
 Every slide has two paragraphs. **Say** is what the speaker tells the audience, in “we” language. **Why** explains why it is said that way, tied to a rubric point or a tip from the effective-presentations lecture, and names the repository document behind each number, so the speaker can answer questions instead of reading.
 

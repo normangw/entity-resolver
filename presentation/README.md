@@ -4,7 +4,7 @@ Group 4: Yuhua Pang, Ken Qin, Norman Wang, Hongjin Zeng.
 
 | File | What it is |
 |---|---|
-| [slides.pptx](slides.pptx) | The team's 12-slide Canva deck for PowerPoint or Keynote, with speaker notes (Say / Why) under each slide |
+| [slides.pptx](slides.pptx) | The 12-slide deck for PowerPoint or Keynote, with speaker notes (Say / Why) under each slide. Slides 6, 7 and 12 are editable and carry more detail than the Canva version |
 | [slides.pdf](slides.pdf) | The same deck as a PDF |
 | [script.md](script.md) | Who presents what, and the Say / Why notes for every slide |
 
