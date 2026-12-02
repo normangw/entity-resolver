@@ -8,25 +8,10 @@ Group 4: Yuhua Pang, Ken Qin, Norman Wang, Hongjin Zeng.
 | [slides.pdf](slides.pdf) | The same deck as a PDF |
 | [script.md](script.md) | Who presents what, and the Say / Why notes for every slide |
 
-Slides 1, 4–5 and 11 are the team's Canva design. Slides 2, 3, 6–10 and 12 are editable PowerPoint
-slides. Slides 8–10 (Hongjin) are deliberately simple, with the detail in the speaker notes; the others
-carry more on-screen detail, so the presenter can read from them if needed:
-
-- **Slide 2, the problem** (from Yuhua's Google Slides): the user, three spellings that should become
-  one Wikidata ID, the two bad ways to join, and the principle — a confident wrong match is the worst
-  outcome, so the service says “not sure” before it says something wrong.
-- **Slide 3, what it does** (from Yuhua's Google Slides): input, matching and output of `POST /resolve`,
-  and the four outcomes — resolved, needs_review, unresolved, and 503 to retry.
-
-- **Slide 6, what testers found:** four findings numbered 01–04 (same-name companies, junk input,
-  non-companies, silent partial spreadsheets), each with what the tester typed, what we returned,
-  why it was bad and the issue number.
-- **Slide 7, what we changed:** one fix per finding, in the same 01–04 order, with how it works,
-  its pull requests and what the tester's input gives now; then the 209-query evaluation results.
-- **Slides 8–10** (from Hongjin's draft): one command to ship and one to roll back (22 s); four
-  protections and the SLO; and the fresh-install postmortem in three steps.
-- **Slide 12, live demo:** the four demo inputs with their expected answers, a before-class and
-  network-failure checklist, and Q&A.
+All 12 slides are editable and kept simple — a short title and a few large items — on the same
+backgrounds as the team's Canva design. What each presenter says, and why, is in the speaker notes
+under every slide (the same text as `script.md`). Slides 6 and 7 share the same 01–04 order:
+each tester finding on slide 6 has its fix on slide 7.
 
 The deck follows the rubric's presentation points in order:
 
