@@ -1,28 +1,19 @@
 # Final presentation script
 
-Group 4. Twelve simple slides with little text, on the same backgrounds as the team’s Canva design; the detail lives in the transcript under each slide. About 11–12 minutes of speaking plus the demo and Q&A.
-
-Every slide has two paragraphs. **Say** is what the speaker tells the audience, in “we” language. **Why** explains why it is said that way, tied to a rubric point or a tip from the effective-presentations lecture, and names the repository document behind each number, so the speaker can answer questions instead of reading.
+Group 4. Eleven slides, about 9 minutes of speaking plus the live demo and Q&A. Every slide has two paragraphs. **Say** is what the speaker tells the audience, in “we” language. **Why** explains why it is said that way, tied to a rubric point or a tip from the effective-presentations lecture, and names the repository document behind each number, so the speaker can answer questions instead of reading. The same text is in the speaker notes under each slide.
 
 ## Who does what
 
 | Who | Slides | Speaking time | Also on the day |
 |---|---|---|---|
-| Yuhua Pang | 1–3 (title, problem, what it does) and 11 (lessons) | about 4 min | Memorizes the opening and closing lines; keeps time |
-| Norman Wang | 4–5 (architecture, baseline vs. improvements) | about 3 min | Instance unshelved, index loaded, site checked before class |
-| Ken Qin | 6–7 (what testers found, what we changed) and 12 (live demo) | about 3 min + 2 min demo | Demo page open on “model ready”; the four demo names were confirmed on v0.2.0, re-check them on the live site in the dry run; backup curl answer ready |
-| Hongjin Zeng | 8–10 (ship and roll back, secure and observable, a real failure) | about 3 min | Grafana open over the SSH tunnel in case someone asks |
-
+| Yuhua Pang | 1–3 (title, the problem, what it does) | about 3 min | Memorizes the opening lines; keeps time |
+| Norman Wang | 4–5 (architecture, baseline vs. improvements) | about 2 min | Instance unshelved, index loaded, site checked before class |
+| Ken Qin | 6–7 (what testers found, what we changed) and 11 (live demo + Q&A) | about 2 min + 2 min demo | Demo page open on “model ready”; re-checks the four demo names on the live site in the dry run; backup curl answer ready; memorizes the closing lines |
+| Hongjin Zeng | 8–10 (ship and roll back, secure and observable, a real failure) | about 2 min | Grafana open over the SSH tunnel in case someone asks |
 
 Before the day: one full dry run together in the room, slow pace, hard parts first (slides 4–5 and 9), with the demo run on the live site.
 
-
-
-
-
-
-
-## Slide 1: Entity Resolver: one company, one answer
+### Slide 1 — Entity Resolver: one company, one answer
 
 *Yuhua, about 30 seconds*
 
@@ -30,8 +21,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The lecture says to start strong with a question and a concrete example rather than an outline, and to memorize the first sentence for lift-off. Naming all four presenters once means later hand-offs feel natural. The last sentence is a short “tell them what you’ll tell them.” Pointing at the live address up front signals to the grader that the app is running on the instance, which the rubric requires on presentation day (the address and release are in the top of the README).
 
-
-## Slide 2: The problem
+### Slide 2 — The problem
 
 *Yuhua, about 1 minute*
 
@@ -39,8 +29,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The rubric’s first presentation point is “Start with your user and their problem,” and the slide shows only the picture you are describing: three spellings, one ID, one principle. The two bad joins and why a blank beats a wrong answer live in this transcript, not on the slide, so the audience listens instead of reading. Stating one principle early gives a four-speaker talk a single thread, and the lecture notes that audiences remember the beginning and stories best; every later trade-off — the scorer, the tester fixes, the 503s — then sounds like a consistent decision. The user and principle are in section 1 of docs/discussion.md.
 
-
-## Slide 3: What it does
+### Slide 3 — What it does
 
 *Yuhua, about 1.5 minutes*
 
@@ -48,8 +37,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** Before the architecture, the audience needs to know what goes in and what comes out, or the boxes on the next slide mean nothing. The slide shows just input, matching and output, then the four outcomes as single words; the details — six languages, six regions, the 0.90 threshold, the record’s fields — are in this transcript, so say them rather than showing them. The details are checkable in the code: the languages and regions are in src/entity_resolver/models.py, the 0.95 review line is in main.py, and README.md explains why confidence is similarity, not probability — a likely question. The last line repeats the principle from slide 2, which is the “tell them what you told them” the lecture recommends. End with the named hand-off to Norman.
 
-
-## Slide 4: Architecture
+### Slide 4 — Architecture
 
 *Norman, about 1.5 minutes*
 
@@ -57,8 +45,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The rubric says to walk through the architecture “keeping the technical detail at the level your audience needs … without going deep into a rabbit hole.” So the script explains choices — one door, the model inside the API, limits on Wikidata — rather than every component. The 1.3 ms figure is in docs/architecture.md (“Where the model lives”), the time limits are rows 9–13 of docs/time-limits.md, and the full process, execution and state diagrams are in docs/architecture.md. Point there if someone wants more detail.
 
-
-## Slide 5: Baseline vs. improvements
+### Slide 5 — Baseline vs. improvements
 
 *Norman, about 1.5 minutes*
 
@@ -66,8 +53,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The rubric asks us to “discuss your baseline, your improvements, and how you measured success,” and the lecture says a chart should answer one question — here, “which scorer makes fewer confident mistakes?” The bars carry their values, so point at the two that matter — 4.2% wrong for WRatio, and its 9.4% unresolved — rather than reading every number. The instagram example makes a percentage memorable, and naming the cost shows the trade-off was deliberate. Every number is in the Results table of eval/README.md and section 3 of docs/discussion.md, so the professor can reproduce it.
 
-
-## Slide 6: 55 issues · all answered · 34 led to a fix
+### Slide 6 — 55 issues · all answered · 34 led to a fix
 
 *Ken, about 1.5 minutes*
 
@@ -75,8 +61,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The rubric asks us to “share a few findings from your Homework 3 testers and what you did about each.” Each card shows only the finding and one example; the other examples (Meta, the emoji, the letter T) are in this transcript. Point at each card as you say it. The examples are what the audience will remember, and the Georgetown one usually gets a laugh in the middle of the talk, where the lecture says attention drops. Say “we answered,” not “I answered”: the lecture says success is “we.” The issue numbers are #33, #75/#85, #78 and #76; all 55 responses are in docs/tester-responses.md, tracked in issue #104, and “34 led to a fix” matches section 4 of docs/discussion.md.
 
-
-## Slide 7: What we changed
+### Slide 7 — What we changed
 
 *Ken, about 1.5 minutes*
 
@@ -84,8 +69,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** This slide finishes the “what you did about each” part of the rubric and closes the loop with Norman’s baseline slide: the same kind of measurement, now including real users’ inputs. Rows 01–04 match cards 01–04 on the previous slide exactly, so the audience can follow each finding to its fix; how each fix works is in this transcript, and the pull requests are #95, #67/#122, #124 and #68. The pull request numbers are on the slide for the grader; the 209-query figures are from the “Service path” section of eval/README.md and section 3 of docs/discussion.md.
 
-
-## Slide 8: Ship and roll back with one command
+### Slide 8 — Ship and roll back with one command
 
 *Hongjin, about 1 minute*
 
@@ -93,8 +77,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The rubric’s summary says the team must “ship and roll back with one command,” so the slide shows exactly two commands and one number. Say the known-answer check out loud: it is the step that ties shipping back to our principle about wrong answers. The 22 seconds is from the 2026-11-27 drill log in section 3 of docs/runbook.md; the pipeline is .github/workflows/ci.yml and release.yml. If asked, the images are published to the GitHub Container Registry under the commit and the version tag — they are not signed.
 
-
-## Slide 9: Secure and observable
+### Slide 9 — Secure and observable
 
 *Hongjin, about 1 minute*
 
@@ -102,29 +85,18 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The rubric expects HTTPS, protected routes, rate limits, request-id logging, metrics in Grafana, and one service level objective; four tiles let the grader tick them off without a checklist on screen. Keep each tile to one sentence and let the SLO line close the slide. Sources: docs/security.md and docs/slo.md. If asked about Kubernetes: two copies would break in-memory state — uploads, rate limits, cache, circuit breaker — and we would move it to Redis and shared storage (docs/scaling.md). There is no language model, so an untrusted upload cannot make the service send data out.
 
+### Slide 10 — A real failure
 
-## Slide 10: A real failure
+*Hongjin, about 1 minute, then hand over to Ken*
 
-*Hongjin, about 1 minute, then hand over to Yuhua*
+**Say:** Here’s something that actually broke. Our old instance’s disk was 95% full, so we did a real fresh install on a new one, following our runbook. Loading the company index failed with “Permission denied.” The cause: a brand-new Docker volume takes its owner from the image, and our Dockerfile never created the index folder — so the volume belonged to root, and our non-root app couldn’t write to it. We fixed it the same day: the image now creates the folder, and CI checks it. Users saw nothing, because the old instance kept serving until the new one passed every check. The lesson we took: rehearse the procedures, not just the tests — a real install found what our whole test suite did not. Ken will show you the service live.
 
-**Say:** Here’s something that actually broke. Our old instance’s disk was 95% full, so we did a real fresh install on a new one, following our runbook. Loading the company index failed with “Permission denied.” The cause: a brand-new Docker volume takes its owner from the image, and our Dockerfile never created the index folder — so the volume belonged to root, and our non-root app couldn’t write to it. We fixed it the same day: the image now creates the folder, and CI checks it. Users saw nothing, because the old instance kept serving until the new one passed every check. Yuhua will close.
+**Why:** The rubric asks for a postmortem of “something that actually broke”: what users saw, why it happened, and what we changed. The slide gives the three beats in order — what happened, the cause, the fix — so you can tell it as a short story instead of reading it. The full write-up is docs/postmortem-fresh-install.md and the fix is PR #126. This is also where the talk states its lesson learned, which the rubric’s last point asks for. Be exact if asked: it was a Docker named volume, not a host folder, and it was loading the index that failed, not the app crashing; the app correctly refused to start until the index was there.
 
-**Why:** The rubric asks for a postmortem of “something that actually broke”: what users saw, why it happened, and what we changed. The slide gives the three beats in order — what happened, the cause, the fix — so you can tell it as a short story instead of reading it. The full write-up is docs/postmortem-fresh-install.md and the fix is PR #126. Be exact if asked: it was a Docker named volume, not a host folder, and it was loading the index that failed, not the app crashing; the app correctly refused to start until the index was there.
-
-
-## Slide 11: Lessons
-
-*Yuhua, about 1 minute*
-
-**Say:** If we boil the semester down, here is what we’d tell the next team. One: say “I don’t know.” Every accuracy decision traded a little recall for fewer confident errors. Two: test what users type — our own set said 0.7% wrong, and our testers found dozens of mistakes in an afternoon. Three: rehearse the procedures, not just the tests — a real install, restore, rollback and reboot found what our tests did not. Four: know your dependency — when we ran four deploys in a minute, Wikidata throttled us, so now we space deploys out. So: one company, one answer — or an honest “not sure.” Ken will show it to you live.
-
-**Why:** The rubric’s last point asks for a story about decisions “from selecting a problem … to the lessons learned along the way.” Each lesson points back to an earlier slide — the scorer, the testers, the postmortem, the deploys — which is the “tell them what you told them” the lecture recommends. Yuhua opened the talk and now closes it, which makes it feel like one story, and the lecture says to memorize the last line. The lessons are section 5 of docs/discussion.md.
-
-
-## Slide 12: Live demo + Q&A
+### Slide 11 — Live demo + Q&A
 
 *Ken, about 2 minutes, then everyone for Q&A*
 
 **Say:** Let’s see it live. This is our page, served over HTTPS by the same app. First, a messy name: Wal-Mart Stores Inc. — Walmart, Q483551, straight from our local index. Second, a Chinese name, 丰田汽车 — one English answer, Toyota. Third, 腾讯 — Tencent; the Wikidata id is the same whatever the language, and that id is what an analyst joins on. Fourth, YouTube: it isn’t a listed company, so the service asks Wikidata live and returns its parent, Google — flagged for review, because more than one entity shares the name. That’s one company, one answer, whatever language the name is written in. Thank you — we’d be happy to take your questions.
 
-**Why:** The rubric requires the app to be running on the final lecture day “so that you can deliver a live demo,” and says the professor should be able to reproduce what we show; Walmart and YouTube are the README’s demo examples. All four inputs were confirmed on release v0.2.0 on 1 December (deployment report, Figures 10–13): Toyota is Q53268 and Tencent Q860580. Before class, open the page and wait for “model ready”; if the network fails, show the README’s recorded curl answer. Open the page before the talk; if the network fails, show the recorded curl answer in the README. In Q&A, whoever presented a topic answers it, and the lecture is clear that “I don’t know” is fine and equivocating is not.
+**Why:** The rubric requires the app to be running on the final lecture day “so that you can deliver a live demo,” and says the professor should be able to reproduce what we show; Walmart and YouTube are the README’s demo examples. All four inputs were confirmed on release v0.2.0 on 1 December (deployment report, Figures 10–13): Toyota is Q53268 and Tencent Q860580. Before class, open the page and wait for “model ready”; if the network fails, show the README’s recorded curl answer. This slide closes the talk, so memorize its last two sentences — the lecture says to memorize your closing line. In Q&A, whoever presented a topic answers it, and the lecture is clear that “I don’t know” is fine and equivocating is not.
