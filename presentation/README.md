@@ -8,11 +8,10 @@ Group 4: Yuhua Pang, Ken Qin, Norman Wang, Hongjin Zeng.
 | [slides.pdf](slides.pdf) | The same deck as a PDF |
 | [script.md](script.md) | The transcript on its own, to print for rehearsal |
 
-The slides use the same style as the [deployment report](../deployment-report/): white pages, navy headings
-with a rule, navy and outlined boxes, blue callouts, and a footer with the page number (1 / 11 … 11 / 11).
-They are simple, with little text; what to say is in the transcript below. Slides 6 and 7 share the same
-01–04 order: each tester finding on slide 6 has its fix on slide 7. The headings use League Spartan and the
-text Source Sans 3 (both free on Google Fonts); install them for the exact look in PowerPoint.
+The slides are simple, with little text, on the same navy and white backgrounds as the team's Canva design,
+and each one shows its page number (1 / 11 … 11 / 11). What to say is in the transcript below and in the
+speaker notes. Slides 6 and 7 share the same 01–04 order: each tester finding on slide 6 has its fix on
+slide 7. `slides.pdf` is exported from `slides.pptx`, so the two match.
 
 ## Who does what
 
