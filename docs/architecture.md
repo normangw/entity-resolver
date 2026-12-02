@@ -1,7 +1,7 @@
 # Architecture
 
-This document supersedes the Deliverable 2 snapshot in `docs/deliverable2/`
-(which still shows nginx, port 8000 and `WRatio` at 0.8). The diagrams are Mermaid;
+This document supersedes the Deliverable 2 architecture
+(which showed nginx, port 8000 and `WRatio` at 0.8). The diagrams are Mermaid;
 GitHub renders them in place. Numbers in square brackets, such as **[T7]**, are rows
 of the [time-limits table](time-limits.md).
 

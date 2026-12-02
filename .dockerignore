@@ -26,9 +26,7 @@ docs/
 tests/
 scripts/
 .pre-commit-config.yaml
-.readthedocs.yml
 CHANGELOG.md
-discussion.md
 discussion.pdf
 Dockerfile
 compose.yml
