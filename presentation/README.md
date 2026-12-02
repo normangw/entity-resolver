@@ -8,8 +8,14 @@ Group 4: Yuhua Pang, Ken Qin, Norman Wang, Hongjin Zeng.
 | [slides.pdf](slides.pdf) | The same deck as a PDF |
 | [script.md](script.md) | Who presents what, and the Say / Why notes for every slide |
 
-Slides 1–5 and 8–11 are the team's Canva design. Slides 6, 7 and 12 are editable PowerPoint slides with
-more on-screen detail, so the presenter can read from them if needed:
+Slides 1, 4–5 and 8–11 are the team's Canva design. Slides 2, 3, 6, 7 and 12 are editable PowerPoint
+slides with more on-screen detail, so the presenter can read from them if needed:
+
+- **Slide 2, the problem** (from Yuhua's Google Slides): the user, three spellings that should become
+  one Wikidata ID, the two bad ways to join, and the principle — a confident wrong match is the worst
+  outcome, so the service says “not sure” before it says something wrong.
+- **Slide 3, what it does** (from Yuhua's Google Slides): input, matching and output of `POST /resolve`,
+  and the four outcomes — resolved, needs_review, unresolved, and 503 to retry.
 
 - **Slide 6, what testers found:** four findings numbered 01–04 (same-name companies, junk input,
   non-companies, silent partial spreadsheets), each with what the tester typed, what we returned,

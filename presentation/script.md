@@ -1,6 +1,6 @@
 # Final presentation script
 
-Group 4. Twelve slides (the team's Canva design; slides 6, 7 and 12 are editable PowerPoint slides with more on-screen detail, and the findings on slide 6 and the fixes on slide 7 share the same 01–04 order), about 11 minutes of speaking plus the demo and Q&A.
+Group 4. Twelve slides: the team's Canva design, with slides 2–3 from Yuhua's Google Slides and slides 6, 7 and 12 rebuilt with more on-screen detail (the findings on slide 6 and the fixes on slide 7 share the same 01–04 order). About 11–12 minutes of speaking plus the demo and Q&A.
 
 Every slide has two paragraphs. **Say** is what the speaker tells the audience, in “we” language. **Why** explains why it is said that way, tied to a rubric point or a tip from the effective-presentations lecture, and names the repository document behind each number, so the speaker can answer questions instead of reading.
 
@@ -8,13 +8,14 @@ Every slide has two paragraphs. **Say** is what the speaker tells the audience, 
 
 | Who | Slides | Speaking time | Also on the day |
 |---|---|---|---|
-| Yuhua Pang | 1–3 (title, problem, what it does) and 11 (lessons) | about 3.5 min | Memorizes the opening and closing lines; keeps time |
+| Yuhua Pang | 1–3 (title, problem, what it does) and 11 (lessons) | about 4 min | Memorizes the opening and closing lines; keeps time |
 | Norman Wang | 4–5 (architecture, baseline vs. improvements) | about 3 min | Instance unshelved, index loaded, site checked before class |
 | Ken Qin | 6–7 (what testers found, what we changed) and 12 (live demo) | about 3 min + 2 min demo | Demo page open on “model ready”; the four demo names were confirmed on v0.2.0, re-check them on the live site in the dry run; backup curl answer ready |
 | Hongjin Zeng | 8–10 (ship and roll back, secure and observable, a real failure) | about 4 min | Grafana open over the SSH tunnel in case someone asks |
 
 
 Before the day: one full dry run together in the room, slow pace, hard parts first (slides 4–5 and 9), with the demo run on the live site.
+
 
 
 
@@ -32,18 +33,18 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 *Yuhua, about 1 minute*
 
-**Say:** Our user is an analyst who joins vendor, contract or news data, and the same company shows up written many ways. If you join on the raw text, one supplier silently becomes many rows. If you join with a loose fuzzy match, the opposite happens: different companies silently merge into one. So here is the principle behind almost every decision we made: a confident wrong match is the worst outcome. A wrong company at 100% looks verified, nobody checks it, and it goes straight into the join. A blank gets noticed and fixed. Keep that sentence in mind — you’ll hear it again.
+**Say:** Our user is an analyst joining vendor, contract or news data on company names. The same company arrives written many ways — Wal-Mart Stores Inc., Walmart, 沃尔玛 — and all of them should become one record: Walmart, Wikidata ID Q483551. That ID is a stable join key. Without it you have two bad options. Join on the raw text, and one supplier splits into many rows. Join with a loose fuzzy match, and different companies are incorrectly merged. So here is the principle behind almost every decision we made: a confident wrong match is the worst outcome. A wrong match with high confidence looks verified, nobody checks it, and it goes straight into the join. An unresolved result gets noticed, gets checked and gets fixed. So the service says “not sure” before it says something wrong — precision over recall.
 
-**Why:** The rubric’s first presentation point is “Start with your user and their problem.” A real person with a real task makes the audience care before any architecture appears. Stating one principle early gives a four-speaker talk a single thread, and the lecture notes that audiences remember the beginning and stories best. Every later trade-off — the scorer, the tester fixes, the 503s — then sounds like a consistent decision. The user and principle are written up in section 1 of docs/discussion.md.
+**Why:** The rubric’s first presentation point is “Start with your user and their problem,” and the slide reads top to bottom in the order you speak: the user, the three spellings, the one ID, the two bad joins, the principle, and the two boxes that explain it. If you forget a line, read the next box. Stating one principle early gives a four-speaker talk a single thread, and the lecture notes that audiences remember the beginning and stories best; every later trade-off — the scorer, the tester fixes, the 503s — then sounds like a consistent decision. The user and principle are in section 1 of docs/discussion.md.
 
 
 ## Slide 3: What it does
 
-*Yuhua, about 1 minute*
+*Yuhua, about 1.5 minutes*
 
-**Say:** Here’s what the service does. You give it one messy name, or upload a spreadsheet and pick the column, and for each company you get back one record: the English canonical name, the Wikidata id to join on, the parent and the headquarters. Wal-Mart Stores Inc. becomes Walmart, Q483551, Bentonville. And every answer says how sure it is: resolved; needs_review when there’s a tie or a close call; unresolved when it honestly doesn’t know; and a 503, or a “retry” row in a spreadsheet, when Wikidata is down — never a guess. Norman will show you how it works underneath.
+**Say:** Here’s what the service does, left to right. Input: a company name, plus an optional language and region — six languages and six region options — or a whole spreadsheet column uploaded on the web page. Matching: we clean and normalize the name, try it as typed and then cleaned variants, and match it against the local aliases of 14,127 companies with RapidFuzz, accepting only a similarity of 0.90 or more. If nothing local matches and the region is “world”, we fall back to Wikidata. An optional GLEIF cross-check for close matches is off by default. Output: one structured record — the English canonical name for consistent joins, the Wikidata ID, headquarters, country, the alias it matched, a confidence and the source. Confidence measures name similarity, not the probability of being correct. And every answer has one of four outcomes: resolved; resolved but flagged needs_review when it is ambiguous, borderline between 0.90 and 0.95, or a known merger or split; unresolved when nothing meets the bar; or a 503 to retry when Wikidata is temporarily down. No reliable match, no forced answer. Norman will show you how it works underneath.
 
-**Why:** Before the architecture, the audience needs to know what goes in and what comes out, or the boxes on the next slide mean nothing. The slide shows one example only; the four answer types are said aloud because they turn the principle into something the user can see. The Walmart record is the README’s own demo output, so the grader can check it. The named hand-off follows the lecture’s warning that a team whose first time presenting together is showtime “has already lost.”
+**Why:** Before the architecture, the audience needs to know what goes in and what comes out, or the boxes on the next slide mean nothing. The slide is laid out as input, matching, output, then the four outcomes, so you can walk it left to right and top to bottom and read any box if you lose your place. The details are checkable in the code: the languages and regions are in src/entity_resolver/models.py, the 0.95 review line is in main.py, and README.md explains why confidence is similarity, not probability — a likely question. The last line repeats the principle from slide 2, which is the “tell them what you told them” the lecture recommends. End with the named hand-off to Norman.
 
 
 ## Slide 4: Architecture
