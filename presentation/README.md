@@ -4,9 +4,20 @@ Group 4: Yuhua Pang, Ken Qin, Norman Wang, Hongjin Zeng.
 
 | File | What it is |
 |---|---|
-| [slides.pptx](slides.pptx) | The 12-slide deck for PowerPoint or Keynote, with speaker notes (Say / Why) under each slide. Slides 6, 7 and 12 are editable and carry more detail than the Canva version |
+| [slides.pptx](slides.pptx) | The 12-slide deck for PowerPoint or Keynote, with speaker notes (Say / Why) under each slide |
 | [slides.pdf](slides.pdf) | The same deck as a PDF |
 | [script.md](script.md) | Who presents what, and the Say / Why notes for every slide |
+
+Slides 1–5 and 8–11 are the team's Canva design. Slides 6, 7 and 12 are editable PowerPoint slides with
+more on-screen detail, so the presenter can read from them if needed:
+
+- **Slide 6, what testers found:** four findings numbered 01–04 (same-name companies, junk input,
+  non-companies, silent partial spreadsheets), each with what the tester typed, what we returned,
+  why it was bad and the issue number.
+- **Slide 7, what we changed:** one fix per finding, in the same 01–04 order, with how it works,
+  its pull requests and what the tester's input gives now; then the 209-query evaluation results.
+- **Slide 12, live demo:** the four demo inputs with their expected answers, a before-class and
+  network-failure checklist, and Q&A.
 
 The deck follows the rubric's presentation points in order:
 
@@ -19,6 +30,7 @@ The deck follows the rubric's presentation points in order:
 | Decisions, failures and lessons | 2, 10, 11 |
 | Live demo on the Jetstream2 instance | 12 |
 
-Every number on the slides comes from `docs/` and `eval/README.md` at release v0.2.0.
-The live demo needs <https://team-4-final.cis240466.projects.jetstream-cloud.org/>
-to be up on the day; the fallback is the recorded `curl` answer in the top-level README.
+Every number on the slides comes from `docs/` and `eval/README.md` at release v0.2.0. The four demo
+inputs were confirmed on v0.2.0 in [the deployment report](../deployment-report/) (Figures 10–13).
+The live demo needs <https://team-4-final.cis240466.projects.jetstream-cloud.org/> to be up on the day;
+the fallback is the recorded `curl` answer in the top-level README.

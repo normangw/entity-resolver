@@ -1,6 +1,6 @@
 # Final presentation script
 
-Group 4. Twelve slides (the team's Canva design; slides 6, 7 and 12 are editable PowerPoint slides with more detail than the Canva version), about 12 minutes plus Q&A.
+Group 4. Twelve slides (the team's Canva design; slides 6, 7 and 12 are editable PowerPoint slides with more on-screen detail, and the findings on slide 6 and the fixes on slide 7 share the same 01–04 order), about 11 minutes of speaking plus the demo and Q&A.
 
 Every slide has two paragraphs. **Say** is what the speaker tells the audience, in “we” language. **Why** explains why it is said that way, tied to a rubric point or a tip from the effective-presentations lecture, and names the repository document behind each number, so the speaker can answer questions instead of reading.
 
@@ -10,7 +10,7 @@ Every slide has two paragraphs. **Say** is what the speaker tells the audience, 
 |---|---|---|---|
 | Yuhua Pang | 1–3 (title, problem, what it does) and 11 (lessons) | about 3.5 min | Memorizes the opening and closing lines; keeps time |
 | Norman Wang | 4–5 (architecture, baseline vs. improvements) | about 3 min | Instance unshelved, index loaded, site checked before class |
-| Ken Qin | 6–7 (what testers found, what we changed) and 12 (live demo) | about 3 min + 2 min demo | Demo page open; checks the four demo names in the dry run; backup curl answer ready |
+| Ken Qin | 6–7 (what testers found, what we changed) and 12 (live demo) | about 3 min + 2 min demo | Demo page open on “model ready”; the four demo names were confirmed on v0.2.0, re-check them on the live site in the dry run; backup curl answer ready |
 | Hongjin Zeng | 8–10 (ship and roll back, secure and observable, a real failure) | about 4 min | Grafana open over the SSH tunnel in case someone asks |
 
 
