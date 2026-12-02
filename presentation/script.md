@@ -1,6 +1,6 @@
 # Final presentation script
 
-Group 4. Twelve slides: the team's Canva design, with slides 2–3 from Yuhua's Google Slides and slides 6, 7 and 12 rebuilt with more on-screen detail (the findings on slide 6 and the fixes on slide 7 share the same 01–04 order). About 11–12 minutes of speaking plus the demo and Q&A.
+Group 4. Twelve slides: the team's Canva design, with slides 2–3 from Yuhua's Google Slides, slides 6, 7 and 12 rebuilt with more on-screen detail (the findings on slide 6 and the fixes on slide 7 share the same 01–04 order), and slides 8–10 rebuilt from Hongjin's draft, kept simple with little text. About 11–12 minutes of speaking plus the demo and Q&A.
 
 Every slide has two paragraphs. **Say** is what the speaker tells the audience, in “we” language. **Why** explains why it is said that way, tied to a rubric point or a tip from the effective-presentations lecture, and names the repository document behind each number, so the speaker can answer questions instead of reading.
 
@@ -11,10 +11,11 @@ Every slide has two paragraphs. **Say** is what the speaker tells the audience, 
 | Yuhua Pang | 1–3 (title, problem, what it does) and 11 (lessons) | about 4 min | Memorizes the opening and closing lines; keeps time |
 | Norman Wang | 4–5 (architecture, baseline vs. improvements) | about 3 min | Instance unshelved, index loaded, site checked before class |
 | Ken Qin | 6–7 (what testers found, what we changed) and 12 (live demo) | about 3 min + 2 min demo | Demo page open on “model ready”; the four demo names were confirmed on v0.2.0, re-check them on the live site in the dry run; backup curl answer ready |
-| Hongjin Zeng | 8–10 (ship and roll back, secure and observable, a real failure) | about 4 min | Grafana open over the SSH tunnel in case someone asks |
+| Hongjin Zeng | 8–10 (ship and roll back, secure and observable, a real failure) | about 3 min | Grafana open over the SSH tunnel in case someone asks |
 
 
 Before the day: one full dry run together in the room, slow pace, hard parts first (slides 4–5 and 9), with the demo run on the live site.
+
 
 
 
@@ -87,27 +88,27 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 *Hongjin, about 1 minute*
 
-**Say:** Shipping is scripted end to end. Every push runs CI: lint, type checks, 294 tests, a secret scan, and an image build that is smoke-tested before we trust it. Each commit on main is published to the GitHub Container Registry, and a version tag like v0.2.0 marks the release. On the instance, one command deploys: deploy.sh 0.2.0 pulls the release, records its digest, starts it, checks health, runs a fixed set of known answers and writes a line to a log. Rolling back is the same script with --previous — in our drill it took 22 seconds. And if Walmart ever stops being Walmart, the deploy fails, even when every status code is 200.
+**Say:** Shipping is one command. deploy.sh 0.2.0 pulls the release, starts it, checks its health, and then checks a fixed set of known answers — so if Walmart ever stops being Walmart, the deploy fails even when every status code is 200. Rolling back is the same script with --previous, and in our drill it took 22 seconds. And nothing reaches the server untested: every push runs lint, type checks, 294 tests, a secret scan, and an image build with a smoke test.
 
-**Why:** The rubric’s summary says the team must “ship and roll back with one command,” and asks us to discuss deployment lessons. One command and one number are easier to remember than a pipeline. The 22 seconds comes from the 2026-11-27 drill log in section 3 of docs/runbook.md; the pipeline is .github/workflows/ci.yml and release.yml. The known-answer check is worth the last sentence because it ties shipping back to our principle about wrong answers. 294 is the test count on main today; discussion.pdf still says 290, the count before the last pull request.
+**Why:** The rubric’s summary says the team must “ship and roll back with one command,” so the slide shows exactly two commands and one number. Say the known-answer check out loud: it is the step that ties shipping back to our principle about wrong answers. The 22 seconds is from the 2026-11-27 drill log in section 3 of docs/runbook.md; the pipeline is .github/workflows/ci.yml and release.yml. If asked, the images are published to the GitHub Container Registry under the commit and the version tag — they are not signed.
 
 
 ## Slide 9: Secure and observable
 
-*Hongjin, about 1.5 minutes*
+*Hongjin, about 1 minute*
 
-**Say:** The service is public — anyone can resolve a name — but only we can run it. It’s HTTPS only, and from outside only ports 80 and 443 answer. Routes that aren’t for everyone check who is calling: the batch endpoint and /metrics answer 401 without our API key, and each user can see only their own uploads. Expensive routes have rate limits that answer 429 with a Retry-After. And we can see what’s happening: every log line and every error carries a request id, so a user’s report can be matched to our logs, and we never log what the user typed. Prometheus and Grafana show requests, errors and latency. Our objective: at least 95% of POST /resolve requests finish in under one second over a rolling 30 days.
+**Say:** The service is public, but only we can run it. Four things protect it. HTTPS only: Caddy is the one way in, on ports 80 and 443. An API key: the batch endpoint and /metrics answer 401 without it, and each user sees only their own uploads. Rate limits: too many requests get a 429 with a Retry-After. And dashboards: every request has an id in the logs, and Prometheus and Grafana show requests, errors and latency. Our objective: at least 95% of POST /resolve requests finish in under one second, over a rolling 30 days.
 
-**Why:** The rubric expects HTTPS, protected routes, rate limits, request-id logging, metrics in Grafana, and one service level objective. Four short tiles let the grader tick them off without us reading a checklist; the detail lives in the spoken words. Sources: docs/security.md for the protections and docs/slo.md for the objective. If asked about Kubernetes: two copies would break in-memory state — uploads, rate limits, cache, circuit breaker — and we’d move it to Redis and shared storage (docs/scaling.md). If asked about prompt injection: there is no language model, so untrusted uploads cannot make it send data out.
+**Why:** The rubric expects HTTPS, protected routes, rate limits, request-id logging, metrics in Grafana, and one service level objective; four tiles let the grader tick them off without a checklist on screen. Keep each tile to one sentence and let the SLO line close the slide. Sources: docs/security.md and docs/slo.md. If asked about Kubernetes: two copies would break in-memory state — uploads, rate limits, cache, circuit breaker — and we would move it to Redis and shared storage (docs/scaling.md). There is no language model, so an untrusted upload cannot make the service send data out.
 
 
 ## Slide 10: A real failure
 
-*Hongjin, about 1.5 minutes*
+*Hongjin, about 1 minute, then hand over to Yuhua*
 
-**Say:** Here’s something that actually broke. Our old instance’s disk hit 95%, so we did a real fresh install on a new one, following our runbook. Restoring the company index failed with “Permission denied.” The cause was one missing line: a brand-new Docker volume takes its owner from the image, and our Dockerfile never created the index folder, so the volume belonged to root and our non-root app couldn’t write to it. Our whole test suite never touched that path. We fixed it the same day, and CI now checks it. Users saw nothing, because the old instance kept serving until the new one passed every check — and since our backup lived off the instance, this doubled as our restore drill. Yuhua will close.
+**Say:** Here’s something that actually broke. Our old instance’s disk was 95% full, so we did a real fresh install on a new one, following our runbook. Loading the company index failed with “Permission denied.” The cause: a brand-new Docker volume takes its owner from the image, and our Dockerfile never created the index folder — so the volume belonged to root, and our non-root app couldn’t write to it. We fixed it the same day: the image now creates the folder, and CI checks it. Users saw nothing, because the old instance kept serving until the new one passed every check. Yuhua will close.
 
-**Why:** The rubric asks for a postmortem of “something that actually broke”: what users saw, how we found out, why it happened, what went well and what we changed. This script follows that order, from docs/postmortem-fresh-install.md; the fix is PR #126. The slide has only one line on purpose, so the story is told, not read. Telling a real failure calmly is more convincing than claiming nothing went wrong, and it sets up the next slide’s lesson about rehearsing procedures.
+**Why:** The rubric asks for a postmortem of “something that actually broke”: what users saw, why it happened, and what we changed. The slide gives the three beats in order — what happened, the cause, the fix — so you can tell it as a short story instead of reading it. The full write-up is docs/postmortem-fresh-install.md and the fix is PR #126. Be exact if asked: it was a Docker named volume, not a host folder, and it was loading the index that failed, not the app crashing; the app correctly refused to start until the index was there.
 
 
 ## Slide 11: Lessons
