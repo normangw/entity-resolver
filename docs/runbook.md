@@ -6,10 +6,10 @@ instance (`~/entity-resolver`) unless a step says "from your laptop".
 
 Under each section, **Drill result** records what happened when we ran it on the
 live instance on 2026-11-27 (`team-4-final`, Ubuntu 24.04, m3.small with a 60 GB
-volume-backed root disk). `docs/drills.md` is the script for those drills.
+volume-backed root disk).
 
 Related: [architecture](architecture.md), [time limits](time-limits.md),
-[security](security.md), [drills](drills.md), [postmortem: fresh install](postmortem-fresh-install.md).
+[security](security.md), [postmortem: fresh install](postmortem-fresh-install.md).
 
 ## At a glance
 

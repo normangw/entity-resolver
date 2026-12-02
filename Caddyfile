@@ -7,8 +7,8 @@
 # redirects HTTP on 80 to HTTPS. Left at the default ":80", it serves plain HTTP,
 # which is what a local `docker compose up -d` wants.
 #
-# NOT YET RUN on a real host: check with `docker compose exec proxy caddy validate
-# --config /etc/caddy/Caddyfile` and `curl -vI https://<host>/health` (docs/drills.md).
+# Check on a host with `docker compose exec proxy caddy validate
+# --config /etc/caddy/Caddyfile` and `curl -vI https://<host>/health` (docs/runbook.md).
 
 {
 	# HTTP/1.1 and HTTP/2 only. HTTP/3 needs UDP 443, which would be one more open

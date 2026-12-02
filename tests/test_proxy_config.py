@@ -1,6 +1,6 @@
 """Static checks on compose.yml and the Caddyfile (#100).
 
-They cannot prove Caddy works (that needs a Docker host, see docs/drills.md), but
+They cannot prove Caddy works (that needs a Docker host, see docs/runbook.md), but
 they stop the published ports, pins and the /metrics block from drifting.
 """
 
