@@ -1,43 +1,35 @@
 # Final presentation script
 
-Group 4. Eleven slides, about 9 minutes of speaking plus the live demo and Q&A. Every slide has two paragraphs. **Say** is what the speaker tells the audience, in “we” language. **Why** explains why it is said that way, tied to a rubric point or a tip from the effective-presentations lecture, and names the repository document behind each number, so the speaker can answer questions instead of reading. The same text is in the speaker notes under each slide.
+Group 4. Ten slides, about 9 minutes of speaking plus the live demo and Q&A. Every slide has two paragraphs. **Say** is what the speaker tells the audience, in “we” language. **Why** explains why it is said that way, tied to a rubric point or a tip from the effective-presentations lecture, and names the repository document behind each number, so the speaker can answer questions instead of reading. The same text is in the speaker notes under each slide.
 
 ## Who does what
 
 | Who | Slides | Speaking time | Also on the day |
 |---|---|---|---|
-| Yuhua Pang | 1–3 (title, the problem, what it does) | about 3 min | Memorizes the opening lines; keeps time |
-| Norman Wang | 4–5 (architecture, baseline vs. improvements) | about 2 min | Instance unshelved, index loaded, site checked before class |
-| Ken Qin | 6–7 (what testers found, what we changed) and 11 (live demo + Q&A) | about 2 min + 2 min demo | Demo page open on “model ready”; re-checks the four demo names on the live site in the dry run; backup curl answer ready; memorizes the closing lines |
-| Hongjin Zeng | 8–10 (ship and roll back, secure and observable, a real failure) | about 2 min | Grafana open over the SSH tunnel in case someone asks |
+| Yuhua Pang | 1–2 (the problem, what it does) | about 3 min | Memorizes the opening lines; keeps time |
+| Norman Wang | 3–4 (architecture, baseline vs. improvements) | about 2 min | Instance unshelved, index loaded, site checked before class |
+| Ken Qin | 5–6 (what testers found, what we changed) and 10 (live demo + Q&A) | about 2 min + 2 min demo | Demo page open on “model ready”; re-checks the four demo names on the live site in the dry run; backup curl answer ready; memorizes the closing lines |
+| Hongjin Zeng | 7–9 (ship and roll back, secure and observable, a real failure) | about 2 min | Grafana open over the SSH tunnel in case someone asks |
 
-Before the day: one full dry run together in the room, slow pace, hard parts first (slides 4–5 and 9), with the demo run on the live site.
+Before the day: one full dry run together in the room, slow pace, hard parts first (slides 3–4 and 8), with the demo run on the live site.
 
-### Slide 1 — Entity Resolver: one company, one answer
+### Slide 1 — The problem
 
-*Yuhua, about 30 seconds*
+*Yuhua, about 1.5 minutes*
 
-**Say:** Raise your hand if you’ve ever tried to join two datasets on a company name. Wal-Mart Stores Inc., Walmart and 沃尔玛 are the same company, but to a computer they are three different strings. We’re Group 4 — Yuhua, Ken, Norman and Hongjin — and we built Entity Resolver: one company, one answer. It’s running right now on our Jetstream2 instance at the address on the screen, release 0.2.0. We’ll show you the problem, how it works, what our testers broke, how we ship and run it, and then you’ll see it live.
+**Say:** Raise your hand if you’ve ever tried to join two datasets on a company name. Wal-Mart Stores Inc., Walmart and 沃尔玛 are the same company, but to a computer they are three different strings. We’re Group 4 — Yuhua, Ken, Norman and Hongjin — and we built Entity Resolver: one company, one answer. It’s running right now on our Jetstream2 instance, release 0.2.0. We’ll show you the problem, how it works, what our testers broke, how we ship and run it, and then you’ll see it live. Our user is an analyst joining vendor, contract or news data on company names. The same company arrives written many ways — Wal-Mart Stores Inc., Walmart, 沃尔玛 — and all of them should become one record: Walmart, Wikidata ID Q483551. That ID is a stable join key. Without it you have two bad options. Join on the raw text, and one supplier splits into many rows. Join with a loose fuzzy match, and different companies are incorrectly merged. So here is the principle behind almost every decision we made: a confident wrong match is the worst outcome. A wrong match with high confidence looks verified, nobody checks it, and it goes straight into the join. An unresolved result gets noticed, gets checked and gets fixed. So the service says “not sure” before it says something wrong — precision over recall.
 
-**Why:** The lecture says to start strong with a question and a concrete example rather than an outline, and to memorize the first sentence for lift-off. Naming all four presenters once means later hand-offs feel natural. The last sentence is a short “tell them what you’ll tell them.” Pointing at the live address up front signals to the grader that the app is running on the instance, which the rubric requires on presentation day (the address and release are in the top of the README).
+**Why:** Open with a question and a concrete example rather than an outline, and memorize the first sentence for lift-off; naming all four presenters once makes later hand-offs feel natural. The rubric’s first presentation point is “Start with your user and their problem,” and the slide shows only the picture you are describing: three spellings, one ID, one principle. The two bad joins and why a blank beats a wrong answer live in this transcript, not on the slide, so the audience listens instead of reading. Stating one principle early gives a four-speaker talk a single thread, and the lecture notes that audiences remember the beginning and stories best; every later trade-off — the scorer, the tester fixes, the 503s — then sounds like a consistent decision. The user and principle are in section 1 of docs/discussion.md.
 
-### Slide 2 — The problem
-
-*Yuhua, about 1 minute*
-
-**Say:** Our user is an analyst joining vendor, contract or news data on company names. The same company arrives written many ways — Wal-Mart Stores Inc., Walmart, 沃尔玛 — and all of them should become one record: Walmart, Wikidata ID Q483551. That ID is a stable join key. Without it you have two bad options. Join on the raw text, and one supplier splits into many rows. Join with a loose fuzzy match, and different companies are incorrectly merged. So here is the principle behind almost every decision we made: a confident wrong match is the worst outcome. A wrong match with high confidence looks verified, nobody checks it, and it goes straight into the join. An unresolved result gets noticed, gets checked and gets fixed. So the service says “not sure” before it says something wrong — precision over recall.
-
-**Why:** The rubric’s first presentation point is “Start with your user and their problem,” and the slide shows only the picture you are describing: three spellings, one ID, one principle. The two bad joins and why a blank beats a wrong answer live in this transcript, not on the slide, so the audience listens instead of reading. Stating one principle early gives a four-speaker talk a single thread, and the lecture notes that audiences remember the beginning and stories best; every later trade-off — the scorer, the tester fixes, the 503s — then sounds like a consistent decision. The user and principle are in section 1 of docs/discussion.md.
-
-### Slide 3 — What it does
+### Slide 2 — What it does
 
 *Yuhua, about 1.5 minutes*
 
 **Say:** Here’s what the service does, left to right. Input: a company name, plus an optional language and region — six languages and six region options — or a whole spreadsheet column uploaded on the web page. Matching: we clean and normalize the name, try it as typed and then cleaned variants, and match it against the local aliases of 14,127 companies with RapidFuzz, accepting only a similarity of 0.90 or more. If nothing local matches and the region is “world”, we fall back to Wikidata. An optional GLEIF cross-check for close matches is off by default. Output: one structured record — the English canonical name for consistent joins, the Wikidata ID, headquarters, country, the alias it matched, a confidence and the source. Confidence measures name similarity, not the probability of being correct. And every answer has one of four outcomes: resolved; resolved but flagged needs_review when it is ambiguous, borderline between 0.90 and 0.95, or a known merger or split; unresolved when nothing meets the bar; or a 503 to retry when Wikidata is temporarily down. No reliable match, no forced answer. Norman will show you how it works underneath.
 
-**Why:** Before the architecture, the audience needs to know what goes in and what comes out, or the boxes on the next slide mean nothing. The slide shows just input, matching and output, then the four outcomes as single words; the details — six languages, six regions, the 0.90 threshold, the record’s fields — are in this transcript, so say them rather than showing them. The details are checkable in the code: the languages and regions are in src/entity_resolver/models.py, the 0.95 review line is in main.py, and README.md explains why confidence is similarity, not probability — a likely question. The last line repeats the principle from slide 2, which is the “tell them what you told them” the lecture recommends. End with the named hand-off to Norman.
+**Why:** Before the architecture, the audience needs to know what goes in and what comes out, or the boxes on the next slide mean nothing. The slide shows just input, matching and output, then the four outcomes as single words; the details — six languages, six regions, the 0.90 threshold, the record’s fields — are in this transcript, so say them rather than showing them. The details are checkable in the code: the languages and regions are in src/entity_resolver/models.py, the 0.95 review line is in main.py, and README.md explains why confidence is similarity, not probability — a likely question. The last line repeats the principle from slide 1, which is the “tell them what you told them” the lecture recommends. End with the named hand-off to Norman.
 
-### Slide 4 — Architecture
+### Slide 3 — Architecture
 
 *Norman, about 1.5 minutes*
 
@@ -45,7 +37,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The rubric says to walk through the architecture “keeping the technical detail at the level your audience needs … without going deep into a rabbit hole.” So the script explains choices — one door, the model inside the API, limits on Wikidata — rather than every component. The 1.3 ms figure is in docs/architecture.md (“Where the model lives”), the time limits are rows 9–13 of docs/time-limits.md, and the full process, execution and state diagrams are in docs/architecture.md. Point there if someone wants more detail.
 
-### Slide 5 — Baseline vs. improvements
+### Slide 4 — Baseline vs. improvements
 
 *Norman, about 1.5 minutes*
 
@@ -53,7 +45,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The rubric asks us to “discuss your baseline, your improvements, and how you measured success,” and the lecture says a chart should answer one question — here, “which scorer makes fewer confident mistakes?” The bars carry their values, so point at the two that matter — 4.2% wrong for WRatio, and its 9.4% unresolved — rather than reading every number. The instagram example makes a percentage memorable, and naming the cost shows the trade-off was deliberate. Every number is in the Results table of eval/README.md and section 3 of docs/discussion.md, so the professor can reproduce it.
 
-### Slide 6 — 55 issues · all answered · 34 led to a fix
+### Slide 5 — 55 issues · all answered · 34 led to a fix
 
 *Ken, about 1.5 minutes*
 
@@ -61,7 +53,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The rubric asks us to “share a few findings from your Homework 3 testers and what you did about each.” Each card shows only the finding and one example; the other examples (Meta, the emoji, the letter T) are in this transcript. Point at each card as you say it. The examples are what the audience will remember, and the Georgetown one usually gets a laugh in the middle of the talk, where the lecture says attention drops. Say “we answered,” not “I answered”: the lecture says success is “we.” The issue numbers are #33, #75/#85, #78 and #76; all 55 responses are in docs/tester-responses.md, tracked in issue #104, and “34 led to a fix” matches section 4 of docs/discussion.md.
 
-### Slide 7 — What we changed
+### Slide 6 — What we changed
 
 *Ken, about 1.5 minutes*
 
@@ -69,7 +61,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** This slide finishes the “what you did about each” part of the rubric and closes the loop with Norman’s baseline slide: the same kind of measurement, now including real users’ inputs. Rows 01–04 match cards 01–04 on the previous slide exactly, so the audience can follow each finding to its fix; how each fix works is in this transcript, and the pull requests are #95, #67/#122, #124 and #68. The pull request numbers are on the slide for the grader; the 209-query figures are from the “Service path” section of eval/README.md and section 3 of docs/discussion.md.
 
-### Slide 8 — Ship and roll back with one command
+### Slide 7 — Ship and roll back with one command
 
 *Hongjin, about 1 minute*
 
@@ -77,7 +69,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The rubric’s summary says the team must “ship and roll back with one command,” so the slide shows exactly two commands and one number. Say the known-answer check out loud: it is the step that ties shipping back to our principle about wrong answers. The 22 seconds is from the 2026-11-27 drill log in section 3 of docs/runbook.md; the pipeline is .github/workflows/ci.yml and release.yml. If asked, the images are published to the GitHub Container Registry under the commit and the version tag — they are not signed.
 
-### Slide 9 — Secure and observable
+### Slide 8 — Secure and observable
 
 *Hongjin, about 1 minute*
 
@@ -85,7 +77,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The rubric expects HTTPS, protected routes, rate limits, request-id logging, metrics in Grafana, and one service level objective; four tiles let the grader tick them off without a checklist on screen. Keep each tile to one sentence and let the SLO line close the slide. Sources: docs/security.md and docs/slo.md. If asked about Kubernetes: two copies would break in-memory state — uploads, rate limits, cache, circuit breaker — and we would move it to Redis and shared storage (docs/scaling.md). There is no language model, so an untrusted upload cannot make the service send data out.
 
-### Slide 10 — A real failure
+### Slide 9 — A real failure
 
 *Hongjin, about 1 minute, then hand over to Ken*
 
@@ -93,7 +85,7 @@ Before the day: one full dry run together in the room, slow pace, hard parts fir
 
 **Why:** The rubric asks for a postmortem of “something that actually broke”: what users saw, why it happened, and what we changed. The slide gives the three beats in order — what happened, the cause, the fix — so you can tell it as a short story instead of reading it. The full write-up is docs/postmortem-fresh-install.md and the fix is PR #126. This is also where the talk states its lesson learned, which the rubric’s last point asks for. Be exact if asked: it was a Docker named volume, not a host folder, and it was loading the index that failed, not the app crashing; the app correctly refused to start until the index was there.
 
-### Slide 11 — Live demo + Q&A
+### Slide 10 — Live demo + Q&A
 
 *Ken, about 2 minutes, then everyone for Q&A*
 
